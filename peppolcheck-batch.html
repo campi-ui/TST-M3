@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PeppolCheck Batch — Vérification Peppol de mon portefeuille client</title>
+<style>
+  :root {
+    --bg: #f2f5fa;
+    --card: #ffffff;
+    --ink: #16233b;
+    --muted: #5b6b83;
+    --line: #e3e9f2;
+    --primary: #1d4fd8;
+    --primary-dark: #173bb0;
+    --ok-bg: #e7f7ee; --ok-fg: #0a7d38; --ok-bd: #bde8cd;
+    --ko-bg: #fdecec; --ko-fg: #c02828; --ko-bd: #f3c4c4;
+    --warn-bg: #fff3dd; --warn-fg: #a35a00; --warn-bd: #f3d9a8;
+    --err-bg: #edf1f7; --err-fg: #47566e; --err-bd: #d5dce8;
+    --pend-bg: #eef1f6; --pend-fg: #6b7890;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 18px 20px 60px; }
+
+  /* ---------- Header ---------- */
+  header.top {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 4px 18px; border-bottom: 1px solid var(--line); margin-bottom: 22px;
+  }
+  .logo {
+    width: 42px; height: 42px; border-radius: 11px; flex: none;
+    background: linear-gradient(135deg, #1d4fd8, #00b3e6);
+    display: flex; align-items: center; justify-content: center; color: #fff;
+  }
+  .titles h1 { font-size: 19px; margin: 0; }
+  .titles .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .top .spacer { flex: 1; }
+  .proxy-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--pend-bg); color: var(--pend-fg); border: 1px solid var(--line);
+  }
+  .proxy-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa7bd; }
+  .proxy-pill.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+  .proxy-pill.ok .dot { background: var(--ok-fg); }
+  .proxy-pill.down { background: var(--ko-bg); color: var(--ko-fg); border-color: var(--ko-bd); }
+  .proxy-pill.down .dot { background: var(--ko-fg); }
+
+  /* ---------- Cards / steps ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(22,35,59,.04);
+  }
+  .step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; flex: none; font-size: 12.5px; font-weight: 700;
+    background: #e7edfb; color: var(--primary); display: flex; align-items: center; justify-content: center;
+  }
+  .step-head h2 { font-size: 15px; margin: 0; }
+  .step-head .hint { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+
+  /* ---------- Dropzone ---------- */
+  .dropzone {
+    border: 2px dashed #c3cee0; border-radius: 12px; padding: 30px 16px; text-align: center;
+    color: var(--muted); cursor: pointer; transition: all .15s ease; background: #fafbfe;
+  }
+  .dropzone:hover, .dropzone.over { border-color: var(--primary); background: #eef3ff; color: var(--primary); }
+  .dropzone strong { color: inherit; }
+  .dropzone small { display: block; margin-top: 5px; font-size: 11.5px; }
+  #fileInput { display: none; }
+
+  .file-info {
+    display: none; margin-top: 12px; padding: 11px 14px; border-radius: 10px;
+    background: #eef6ff; border: 1px solid #cfe0fb; color: #16386e; font-size: 13px;
+  }
+  .file-info b { font-weight: 700; }
+
+  /* ---------- Mapping ---------- */
+  #mappingCard { display: none; }
+  .grid-mapping { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field select, .field input, .field input[type=number] {
+    width: 100%; padding: 8px 10px; border: 1px solid #c9d3e3; border-radius: 8px;
+    font-size: 13px; background: #fff; color: var(--ink); outline: none;
+  }
+  .field select:focus, .field input:focus { border-color: var(--primary); }
+  .field .note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .opts-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .opts-row .field { min-width: 170px; }
+  .checkline { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); }
+  .checkline input { width: 15px; height: 15px; }
+  .summary-line { margin-top: 14px; font-size: 13px; }
+  .summary-line b { font-weight: 700; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 9px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+    transition: all .12s ease; user-select: none;
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn.ghost { background: #fff; color: var(--ink); border-color: #c9d3e3; }
+  .btn.ghost:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  .btn.danger-ghost { background: #fff; color: #b03030; border-color: #e3c4c4; }
+  .btn.small { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* ---------- Progress ---------- */
+  #runCard { display: none; }
+  .progress-track { height: 10px; border-radius: 999px; background: #e5eaf3; overflow: hidden; margin: 14px 0 10px; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #1d4fd8, #00b3e6); transition: width .25s ease; }
+  .progress-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); }
+  .progress-meta b { color: var(--ink); font-weight: 700; }
+
+  /* ---------- Stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat .v { font-size: 21px; font-weight: 800; }
+  .stat .l { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .stat.ok .v { color: var(--ok-fg); } .stat.ko .v { color: var(--ko-fg); }
+  .stat.warn .v { color: var(--warn-fg); } .stat.err .v { color: var(--err-fg); }
+
+  /* ---------- Banner ---------- */
+  .banner {
+    display: none; margin-bottom: 14px; padding: 11px 14px; border-radius: 10px; font-size: 13px;
+    background: var(--ko-bg); color: var(--ko-fg); border: 1px solid var(--ko-bd);
+  }
+
+  /* ---------- Table ---------- */
+  .table-wrap { overflow: auto; max-height: 560px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  table.results { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  table.results thead th {
+    position: sticky; top: 0; background: #f5f7fc; color: #42536e; text-align: left;
+    padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 11.5px;
+    text-transform: uppercase; letter-spacing: .03em; z-index: 2; white-space: nowrap;
+  }
+  table.results td { padding: 8px 10px; border-bottom: 1px solid #eef1f7; vertical-align: middle; }
+  table.results tbody tr:hover { background: #f8faff; }
+  td.num { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-bd); }
+  .b-ko { background: var(--ko-bg); color: var(--ko-fg); border: 1px solid var(--ko-bd); }
+  .b-warn { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); }
+  .b-err { background: var(--err-bg); color: var(--err-fg); border: 1px solid var(--err-bd); }
+  .b-pend { background: var(--pend-bg); color: var(--pend-fg); border: 1px solid var(--line); }
+  .muted { color: var(--muted); }
+  .small { font-size: 11.5px; }
+  .chip {
+    display: inline-block; margin: 1px 2px 1px 0; padding: 2px 6px; border-radius: 6px;
+    font-size: 10.5px; font-weight: 700; border: 1px solid transparent;
+  }
+  .chip.on { background: #e7edfb; color: var(--primary); border-color: #c9d8f8; }
+  .chip.off { background: #f0f2f6; color: #aeb8c9; border-color: #e3e8ef; text-decoration: line-through; }
+  .retry-btn { border: 1px solid #d5dce8; background: #fff; border-radius: 6px; cursor: pointer;
+    font-size: 11px; padding: 3px 8px; color: var(--muted); }
+  .retry-btn:hover { color: var(--primary); border-color: var(--primary); }
+
+  /* ---------- Log ---------- */
+  #logCard { display: none; }
+  #log { margin: 0; padding-left: 18px; font-size: 12px; color: var(--muted); max-height: 140px; overflow: auto; }
+  #log li { margin-bottom: 3px; }
+  #log li.err { color: #c02828; }
+  #log li.ok { color: #0a7d38; }
+
+  footer.foot { margin-top: 26px; color: #8492a8; font-size: 11.5px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 12.5l2.5 2.5 4.5-5"/><circle cx="12" cy="12" r="9.5"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>PeppolCheck Batch</h1>
+      <div class="sub">Vérification en masse des identifiants Peppol de votre portefeuille client</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="proxy-pill" id="proxyPill"><span class="dot"></span><span id="proxyLabel">Proxy : non testé</span></span>
+    <button class="btn ghost small" id="btnTestProxy">Tester le proxy</button>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <!-- Étape 1 : fichier -->
+  <section class="card" id="importCard">
+    <div class="step-head">
+      <span class="step-num">1</span><h2>Fichier clients</h2>
+      <span class="hint">Excel (.xlsx) ou CSV · vos données restent dans le navigateur</span>
+    </div>
+    <div class="dropzone" id="dropzone">
+      <strong>Cliquez ou déposez ici</strong> votre fichier Excel de clients
+      <small>Colonnes attendues (en-tête sur la 1<sup>re</sup> ligne) : Nom · SIREN · SIRET (optionnel) · TVA intracom (optionnel)</small>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.csv" />
+    <div class="file-info" id="fileInfo"></div>
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn ghost small" id="btnSample">⬇ Générer un Excel de test (6 clients)</button>
+      <span class="small muted">Jeu fictif (dont l'exemple réel de la doc) — pour tester l'app sans vos données.</span>
+    </div>
+  </section>
+
+  <!-- Étape 2 : mapping + options -->
+  <section class="card" id="mappingCard">
+    <div class="step-head">
+      <span class="step-num">2</span><h2>Colonnes et options</h2>
+      <span class="hint" id="mappingHint"></span>
+    </div>
+    <div class="grid-mapping">
+      <div class="field">
+        <label>Nom du client</label>
+        <select id="selNom"></select>
+        <div class="note">Affichage dans le rapport</div>
+      </div>
+      <div class="field">
+        <label>SIREN (9 chiffres)</label>
+        <select id="selSiren"></select>
+        <div class="note">Schemes 0225 (PPF) et 0002</div>
+      </div>
+      <div class="field">
+        <label>SIRET (14 chiffres)</label>
+        <select id="selSiret"></select>
+        <div class="note">Scheme 0009 · optionnel</div>
+      </div>
+      <div class="field">
+        <label>TVA intracom. (ex. FR34349041913)</label>
+        <select id="selTva"></select>
+        <div class="note">Scheme 9957 · optionnel</div>
+      </div>
+    </div>
+    <div class="opts-row">
+      <div class="field">
+        <label>Environnement (SML)</label>
+        <select id="selSml">
+          <option value="peppolprod" selected>peppolprod — Production</option>
+          <option value="peppoltest">peppoltest — Test</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Délai entre requêtes (ms)</label>
+        <input type="number" id="inpDelay" min="300" max="10000" step="100" value="1000" />
+        <div class="note">Service public : 1000 ms recommandé</div>
+      </div>
+      <div class="field" style="align-self:end;">
+        <label class="checkline"><input type="checkbox" id="chkExtended" checked />
+          Vérification étendue : tester tous les schemes (détecte les incohérences)</label>
+      </div>
+    </div>
+    <div class="summary-line" id="clientSummary"></div>
+  </section>
+
+  <!-- Étape 3 : lancement -->
+  <section class="card" id="runCard">
+    <div class="step-head">
+      <span class="step-num">3</span><h2>Vérification</h2>
+      <span class="hint" id="runHint"></span>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="btnStart" disabled>▶ Lancer la vérification</button>
+      <button class="btn ghost" id="btnPause" disabled>⏸ Pause</button>
+      <button class="btn danger-ghost" id="btnReset">Réinitialiser</button>
+      <span class="muted small" style="margin-left:auto" id="apiCounter">0 appel API</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-meta">
+      <span>Clients : <b id="metaCount">0 / 0</b></span>
+      <span>Temps écoulé : <b id="metaElapsed">—</b></span>
+      <span>Temps restant estimé : <b id="metaEta">—</b></span>
+    </div>
+  </section>
+
+  <!-- Résultats -->
+  <section class="card" id="resultsCard" style="display:none;">
+    <div class="step-head">
+      <h2 style="font-size:15px;">Résultats</h2>
+      <span class="hint">
+        <button class="btn ghost small" id="btnExport" disabled>⬇ Exporter Excel (.xlsx)</button>
+      </span>
+    </div>
+    <div class="stats">
+      <div class="stat ok"><div class="v" id="stOk">0</div><div class="l">Inscrits</div></div>
+      <div class="stat ko"><div class="v" id="stKo">0</div><div class="l">Non inscrits</div></div>
+      <div class="stat warn"><div class="v" id="stWarn">0</div><div class="l">Incohérents</div></div>
+      <div class="stat err"><div class="v" id="stErr">0</div><div class="l">Erreurs / ignorés</div></div>
+    </div>
+    <div class="table-wrap">
+      <table class="results">
+        <thead>
+          <tr>
+            <th>#</th><th>Client</th><th>Statut</th><th>Scheme</th>
+            <th>Plateforme (SMP)</th><th>Nom déclaré Peppol</th><th>Documents acceptés</th><th>Vérifié le</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="small muted" style="margin-top:10px;">
+      Légende : UBL-F = facture UBL · UBL-A = avoir UBL · CII = facture CII · FX = Factur-X · CDAR = statuts du cycle de vie.
+      « ⏳ » = en attente, « ⚙ » = en cours. Le bouton ↻ relance la vérification d'un seul client.
+    </div>
+  </section>
+
+  <!-- Journal -->
+  <section class="card" id="logCard">
+    <div class="step-head"><h2 style="font-size:14px;">Journal</h2></div>
+    <ul id="log"></ul>
+  </section>
+
+  <footer class="foot">
+    PeppolCheck Batch v1 — appelle l'API publique <b>peppol.helger.com</b> via le proxy local M3 (port 8768, en-tête <code>X-M3-Target</code>).
+    Un code HTTP 404 avec <code>exists:false</code> est la réponse normale « non inscrit », pas une erreur.
+    Fichier 100&nbsp;% autonome : aucune bibliothèque externe, aucune donnée envoyée ailleurs que les requêtes Peppol.
+    Doc API : peppol.helger.com → Tools → REST API.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ================================================================
+   PeppolCheck Batch v1
+   - Lecture .xlsx sans bibliothèque (ZIP + DecompressionStream + DOMParser)
+   - Écriture .xlsx sans bibliothèque (ZIP "stocké" + CRC32)
+   - Appels API Peppol via le proxy local (header X-M3-Target)
+   ================================================================ */
+
+var PROXY = "http://localhost:8768";
+var HELGER = "https://peppol.helger.com";
+
+/* ---------------- État global ---------------- */
+var S = {
+  fileName: "", sheetName: "", headers: [], rows: [],   // données importées
+  clients: [], results: [],                              // alignés par index
+  index: 0, status: "idle",                              // idle | running | paused | done
+  apiCalls: 0, startedAt: 0, endedAt: 0, timer: null
+};
+
+var $ = function (id) { return document.getElementById(id); };
+var td = new TextDecoder("utf-8");
+var te = new TextEncoder();
+
+/* ---------------- Journal / bannière ---------------- */
+function log(msg, cls) {
+  var li = document.createElement("li");
+  li.textContent = new Date().toLocaleTimeString("fr-FR") + " — " + msg;
+  if (cls) li.className = cls;
+  $("log").prepend(li);
+  $("logCard").style.display = "";
+}
+function banner(msg) {
+  var b = $("banner");
+  if (!msg) { b.style.display = "none"; return; }
+  b.textContent = msg; b.style.display = "";
+}
+
+/* ================================================================
+   1. Lecture XLSX (ZIP + XML) — sans bibliothèque
+   ================================================================ */
+function findEocd(u8) {
+  var min = Math.max(0, u8.length - 66000);
+  for (var i = u8.length - 22; i >= min; i--) {
+    if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) return i;
+  }
+  return -1;
+}
+async function inflateRaw(data) {
+  if (typeof DecompressionStream === "undefined")
+    throw new Error("Navigateur trop ancien : API DecompressionStream indisponible.");
+  var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function readZip(buf) {
+  var u8 = new Uint8Array(buf);
+  var eocd = findEocd(u8);
+  if (eocd < 0) throw new Error("Fichier ZIP/XLSX invalide.");
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var count = dv.getUint16(eocd + 10, true);
+  var off = dv.getUint32(eocd + 16, true);
+  var files = {};
+  for (var i = 0; i < count; i++) {
+    if (off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) break;
+    var method = dv.getUint16(off + 10, true);
+    var csize = dv.getUint32(off + 20, true);
+    var nlen = dv.getUint16(off + 28, true);
+    var elen = dv.getUint16(off + 30, true);
+    var clen = dv.getUint16(off + 32, true);
+    var lho = dv.getUint32(off + 42, true);
+    var name = td.decode(u8.subarray(off + 46, off + 46 + nlen));
+    var lnl = dv.getUint16(lho + 26, true), lel = dv.getUint16(lho + 28, true);
+    var dstart = lho + 30 + lnl + lel;
+    var cdata = u8.subarray(dstart, dstart + csize);
+    if (method === 0) files[name] = cdata;
+    else if (method === 8) files[name] = await inflateRaw(cdata);
+    else throw new Error("Méthode de compression ZIP non gérée : " + method);
+    off += 46 + nlen + elen + clen;
+  }
+  return files;
+}
+function parseXml(bytes) {
+  return new DOMParser().parseFromString(td.decode(bytes), "application/xml");
+}
+function colLettersToIndex(ref) {
+  var m = /^([A-Z]+)/.exec(ref || "");
+  if (!m) return 0;
+  var n = 0;
+  for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64);
+  return n - 1;
+}
+function resolveSheetPath(files) {
+  var path = "xl/worksheets/sheet1.xml";
+  try {
+    var wb = parseXml(files["xl/workbook.xml"]);
+    var sheet = wb.getElementsByTagName("sheet")[0];
+    var rid = sheet && sheet.getAttribute("r:id") ? sheet.getAttribute("r:id") : sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    if (rid) {
+      var rels = parseXml(files["xl/_rels/workbook.xml.rels"]);
+      var list = rels.getElementsByTagName("Relationship");
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].getAttribute("Id") === rid) {
+          var t = list[i].getAttribute("Target");
+          if (t.charAt(0) === "/") path = t.slice(1);
+          else path = "xl/" + t;
+          break;
+        }
+      }
+    }
+  } catch (e) { /* fallback sheet1.xml */ }
+  return path;
+}
+async function parseXlsx(buf) {
+  var files = await readZip(buf);
+  var sheetPath = resolveSheetPath(files);
+  if (!files[sheetPath]) throw new Error("Feuille introuvable dans le classeur (" + sheetPath + ").");
+  /* texte partagé */
+  var shared = [];
+  if (files["xl/sharedStrings.xml"]) {
+    var sDoc = parseXml(files["xl/sharedStrings.xml"]);
+    var sis = sDoc.getElementsByTagName("si");
+    for (var i = 0; i < sis.length; i++) {
+      var ts = sis[i].getElementsByTagName("t"), s = "";
+      for (var j = 0; j < ts.length; j++) s += ts[j].textContent;
+      shared.push(s);
+    }
+  }
+  /* nom de la feuille */
+  var sheetName = sheetPath;
+  try {
+    var wb = parseXml(files["xl/workbook.xml"]);
+    var sh = wb.getElementsByTagName("sheet")[0];
+    if (sh && sh.getAttribute("name")) sheetName = sh.getAttribute("name");
+  } catch (e) {}
+  /* cellules */
+  var doc = parseXml(files[sheetPath]);
+  var rowEls = doc.getElementsByTagName("row");
+  var rows = [];
+  for (var r = 0; r < rowEls.length; r++) {
+    var arr = [];
+    var cells = rowEls[r].getElementsByTagName("c");
+    for (var c = 0; c < cells.length; c++) {
+      var cell = cells[c];
+      var ref = cell.getAttribute("r") || "";
+      var col = ref ? colLettersToIndex(ref) : arr.length;
+      var t = cell.getAttribute("t");
+      var v = "";
+      if (t === "s") {
+        var vEl = cell.getElementsByTagName("v")[0];
+        var idx = vEl ? parseInt(vEl.textContent, 10) : NaN;
+        v = isNaN(idx) ? "" : (shared[idx] != null ? shared[idx] : "");
+      } else if (t === "inlineStr") {
+        var its = cell.getElementsByTagName("t");
+        for (var k = 0; k < its.length; k++) v += its[k].textContent;
+      } else {
+        var v2 = cell.getElementsByTagName("v")[0];
+        v = v2 ? v2.textContent : "";
+      }
+      arr[col] = v;
+    }
+    for (var f = 0; f < arr.length; f++) if (arr[f] === undefined) arr[f] = "";
+    rows.push(arr);
+  }
+  return { sheetName: sheetName, rows: rows };
+}
+
+/* ---------------- Lecture CSV ---------------- */
+function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, "");
+  var lines = text.split(/\r\n|\n|\r/).filter(function (l) { return l.trim() !== ""; });
+  if (!lines.length) return [];
+  var delim = (lines[0].split(";").length >= lines[0].split(",").length) ? ";" : ",";
+  var rows = [];
+  for (var i = 0; i < lines.length; i++) {
+    var row = [], cur = "", q = false;
+    for (var j = 0; j < lines[i].length; j++) {
+      var ch = lines[i][j];
+      if (q) {
+        if (ch === '"') { if (lines[i][j + 1] === '"') { cur += '"'; j++; } else q = false; }
+        else cur += ch;
+      } else {
+        if (ch === '"') q = true;
+        else if (ch === delim) { row.push(cur); cur = ""; }
+        else cur += ch;
+      }
+    }
+    row.push(cur);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/* ================================================================
+   2. Import et mapping
+   ================================================================ */
+function norm(s) {
+  return (s == null ? "" : s.toString()).trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+function digits(s) { return (s || "").toString().replace(/\D/g, ""); }
+
+function fillSelect(sel, headers, detected) {
+  sel.innerHTML = "";
+  var optNone = document.createElement("option");
+  optNone.value = "-1"; optNone.textContent = "— aucune —";
+  sel.appendChild(optNone);
+  headers.forEach(function (h, i) {
+    var o = document.createElement("option");
+    o.value = String(i); o.textContent = h === "" ? ("Colonne " + (i + 1)) : h;
+    sel.appendChild(o);
+  });
+  sel.value = String(detected);
+  if (sel.selectedIndex < 0) sel.value = "-1";
+}
+function detectMapping(headers) {
+  var map = { nom: -1, siren: -1, siret: -1, tva: -1 };
+  headers.forEach(function (h, i) {
+    var n = norm(h);
+    if (n === "") return;
+    if (map.siren === -1 && n.indexOf("siren") >= 0) map.siren = i;
+    else if (map.siret === -1 && n.indexOf("siret") >= 0) map.siret = i;
+    else if (map.tva === -1 && /(tva|vat|intracom)/.test(n)) map.tva = i;
+    else if (map.nom === -1 && /(nom|raison|societ|client|entreprise)/.test(n)) map.nom = i;
+  });
+  return map;
+}
+function selVal(id) { return parseInt($(id).value, 10); }
+
+function buildClients() {
+  var map = { nom: selVal("selNom"), siren: selVal("selSiren"), siret: selVal("selSiret"), tva: selVal("selTva") };
+  var clients = [];
+  for (var r = 1; r < S.rows.length; r++) {       /* ligne 0 = en-têtes */
+    var row = S.rows[r];
+    var get = function (i) { return i >= 0 && row[i] != null ? String(row[i]) : ""; };
+    var nom = get(map.nom).trim();
+    var siren = digits(get(map.siren));
+    var siret = digits(get(map.siret));
+    var tva = get(map.tva).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!nom && !siren && !siret && !tva) continue;      /* ligne vide */
+    if (!/^\d{9}$/.test(siren) && /^\d{14}$/.test(siret)) siren = siret.slice(0, 9);
+    var pids = [];
+    if (/^\d{9}$/.test(siren)) {
+      pids.push({ scheme: "0225", value: siren, pid: "iso6523-actorid-upis::0225:" + siren });
+      pids.push({ scheme: "0002", value: siren, pid: "iso6523-actorid-upis::0002:" + siren });
+    }
+    if (/^\d{14}$/.test(siret)) pids.push({ scheme: "0009", value: siret, pid: "iso6523-actorid-upis::0009:" + siret });
+    if (/^[A-Z]{2}[A-Z0-9]{6,15}$/.test(tva)) pids.push({ scheme: "9957", value: tva, pid: "iso6523-actorid-upis::9957:" + tva });
+    clients.push({ nom: nom, siren: siren, siret: siret, tva: tva, pids: pids });
+  }
+  S.clients = clients;
+  var n = clients.length;
+  var sansId = clients.filter(function (c) { return c.pids.length === 0; }).length;
+  $("clientSummary").innerHTML = n === 0
+    ? "Aucun client exploitable avec ce mapping."
+    : "<b>" + n + "</b> client(s) chargé(s) — " + (n - sansId) + " vérifiable(s), " + sansId + " sans identifiant exploitable (seront ignorés).";
+  $("btnStart").disabled = (n === 0);
+}
+
+/* ---------------- Import fichier ---------------- */
+async function handleFile(file) {
+  banner("");
+  try {
+    if (/\.csv$/i.test(file.name)) {
+      var text = await file.text();
+      S.rows = parseCsv(text);
+      S.sheetName = "CSV";
+    } else {
+      var buf = await file.arrayBuffer();
+      var parsed = await parseXlsx(buf);
+      S.rows = parsed.rows;
+      S.sheetName = parsed.sheetName;
+    }
+    if (!S.rows.length) throw new Error("Aucune donnée trouvée dans le fichier.");
+    S.headers = (S.rows[0] || []).map(function (h) { return String(h == null ? "" : h).trim(); });
+    var det = detectMapping(S.headers);
+    fillSelect($("selNom"), S.headers, det.nom);
+    fillSelect($("selSiren"), S.headers, det.siren);
+    fillSelect($("selSiret"), S.headers, det.siret);
+    fillSelect($("selTva"), S.headers, det.tva);
+    S.fileName = file.name;
+    $("fileInfo").style.display = "";
+    $("fileInfo").innerHTML = "Fichier chargé : <b>" + file.name + "</b> — feuille « " + S.sheetName +
+      " », " + (S.rows.length - 1) + " ligne(s).";
+    $("mappingCard").style.display = "";
+    resetRun(false);
+    buildClients();
+    log("Fichier « " + file.name + " » importé (" + S.clients.length + " client(s)).", "ok");
+  } catch (e) {
+    banner("Impossible de lire le fichier : " + e.message);
+    log("Erreur import : " + e.message, "err");
+  }
+}
+
+/* ================================================================
+   3. Appels API Peppol (via proxy) avec throttle
+   ================================================================ */
+function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+var lastCall = 0;
+async function peppol(host, path) {
+  var delay = Math.max(100, parseInt($("inpDelay").value, 10) || 1000);
+  var wait = delay - (performance.now() - lastCall);
+  if (wait > 0) await sleep(wait);
+  var resp = await fetch(PROXY + path, { headers: { "X-M3-Target": host } });
+  lastCall = performance.now();
+  var data = null;
+  try { data = await resp.json(); } catch (e) {}
+  S.apiCalls++;
+  $("apiCounter").textContent = S.apiCalls + " appel" + (S.apiCalls > 1 ? "s" : "") + " API";
+  return { http: resp.status, data: data };
+}
+
+async function testProxy() {
+  var pill = $("proxyPill"), label = $("proxyLabel");
+  pill.className = "proxy-pill"; label.textContent = "Proxy : test en cours…";
+  try {
+    var r = await peppol(HELGER, "/api/ppidexistence/peppolprod/iso6523-actorid-upis%3a%3a0225%3a349041913");
+    if (r.http === 200 || r.http === 404) {
+      pill.className = "proxy-pill ok"; label.textContent = "Proxy : opérationnel";
+      banner("");
+      log("Proxy joignable, API Peppol répond (HTTP " + r.http + ").", "ok");
+    } else {
+      pill.className = "proxy-pill down"; label.textContent = "Proxy : réponse inattendue";
+      log("Réponse inattendue du proxy : HTTP " + r.http, "err");
+    }
+  } catch (e) {
+    pill.className = "proxy-pill down"; label.textContent = "Proxy : injoignable";
+    banner("Proxy non joignable sur " + PROXY + " — vérifiez qu'il est lancé (port 8768) puis retestez.");
+    log("Proxy injoignable : " + e.message, "err");
+  }
+}
+
+/* ---------------- Analyse des capacités ---------------- */
+function analyzeSmp(data) {
+  var urls = (data && data.urls) ? data.urls : [];
+  var types = urls.map(function (u) { return u.documentTypeID || ""; });
+  var lower = types.map(function (t) { return t.toLowerCase(); });
+  var name = null;
+  try { name = data.businessCard.entity[0].name[0].name; } catch (e) {}
+  return {
+    invoiceUbl: types.some(function (t) { return t.indexOf("Invoice-2::Invoice") >= 0; }),
+    creditUbl: types.some(function (t) { return t.indexOf("CreditNote-2::CreditNote") >= 0; }),
+    cii: types.some(function (t) { return t.indexOf("CrossIndustryInvoice") >= 0; }),
+    facturx: lower.some(function (t) { return t.indexOf("pdf+xml") >= 0; }),
+    cdar: types.some(function (t) { return t.indexOf("CrossDomainAcknowledgementAndResponse") >= 0; }),
+    docCount: types.length,
+    peppolName: name
+  };
+}
+
+/* ---------------- Traitement d'un client ---------------- */
+async function processClient(i) {
+  var c = S.clients[i];
+  var res = { status: "IGNORÉ", schemes: [], smp: "", peppolName: "", caps: null, detail: "", checkedAt: new Date().toISOString() };
+  if (!c.pids.length) {
+    res.detail = "Aucun identifiant exploitable (SIREN 9 chiffres, SIRET 14 chiffres ou TVA)";
+    S.results[i] = res; renderRow(i); return;
+  }
+  var sml = $("selSml").value;
+  var extended = $("chkExtended").checked;
+  var found = [];
+  var techError = "";
+  for (var p = 0; p < c.pids.length; p++) {
+    var pid = c.pids[p];
+    var r;
+    try { r = await peppol(HELGER, "/api/ppidexistence/" + sml + "/" + encodeURIComponent(pid.pid)); }
+    catch (e) {
+      res.status = "ERREUR"; res.detail = "Proxy injoignable : " + e.message;
+      S.results[i] = res; renderRow(i); throw e;
+    }
+    if (r.http === 200 || r.http === 404) {
+      if (r.data && r.data.exists) found.push({ scheme: pid.scheme, value: pid.value, smp: r.data.smpHostURI || "" });
+    } else if (r.http >= 500) {
+      techError = "Erreur serveur (HTTP " + r.http + ") sur l'annuaire — réessayer plus tard";
+    } else {
+      techError = "Erreur de paramétrage (HTTP " + r.http + ")";
+      break;
+    }
+    if (!extended && found.length) break;
+  }
+  if (!found.length) {
+    res.status = techError ? "ERREUR" : "NON_INSCRIT";
+    res.detail = techError || ("Testé : " + c.pids.map(function (p) { return p.scheme; }).join(", "));
+    S.results[i] = res; renderRow(i); return;
+  }
+  /* incohérence : plusieurs schemes trouvés sur des SMP différents */
+  var smps = {};
+  found.forEach(function (f) { smps[f.smp] = true; });
+  res.schemes = found;
+  var main = found[0];
+  res.smp = main.smp;
+  res.status = (Object.keys(smps).length > 1) ? "INCOHÉRENT" : "INSCRIT";
+  /* détails : smpquery sur le premier trouvé */
+  try {
+    var q = await peppol(HELGER, "/api/smpquery/" + sml + "/" +
+      encodeURIComponent("iso6523-actorid-upis::" + main.scheme + ":" + main.value) + "?businessCard=true");
+    if (q.http === 200 && q.data) {
+      res.caps = analyzeSmp(q.data);
+      res.peppolName = res.caps.peppolName || "";
+    } else if (q.http >= 500) {
+      res.detail = "Client inscrit mais son SMP ne répond pas (HTTP " + q.http + ") — réessayer plus tard";
+    } else {
+      res.detail = "Détails indisponibles (HTTP " + q.http + ")";
+    }
+  } catch (e) {
+    res.status = "ERREUR"; res.detail = "Proxy injoignable : " + e.message;
+    S.results[i] = res; renderRow(i); throw e;
+  }
+  if (res.status === "INCOHÉRENT") {
+    res.detail = "Plusieurs identifiants trouvés sur des plateformes différentes : " +
+      found.map(function (f) { return f.scheme + " → " + (f.smp || "?"); }).join(" ; ");
+    log("Incohérence détectée pour « " + (c.nom || main.value) + " »", "err");
+  }
+  S.results[i] = res; renderRow(i);
+}
+
+/* ================================================================
+   4. Rendu
+   ================================================================ */
+var STATUS_META = {
+  INSCRIT:     { cls: "b-ok",   label: "🟢 INSCRIT" },
+  NON_INSCRIT: { cls: "b-ko",   label: "🔴 NON INSCRIT" },
+  INCOHÉRENT:  { cls: "b-warn", label: "🟠 INCOHÉRENT" },
+  ERREUR:      { cls: "b-err",  label: "ERREUR" },
+  IGNORÉ:      { cls: "b-err",  label: "IGNORÉ" },
+  PENDING:     { cls: "b-pend", label: "⏳ en attente" },
+  RUNNING:     { cls: "b-pend", label: "⚙ en cours…" }
+};
+function esc(s) { return String(s == null ? "" : s); }
+function capsChips(caps) {
+  if (!caps) return '<span class="muted">—</span>';
+  var defs = [["UBL-F", caps.invoiceUbl], ["UBL-A", caps.creditUbl], ["CII", caps.cii], ["FX", caps.facturx], ["CDAR", caps.cdar]];
+  return defs.map(function (d) {
+    return '<span class="chip ' + (d[1] ? "on" : "off") + '">' + d[0] + "</span>";
+  }).join("");
+}
+function renderRow(i) {
+  var c = S.clients[i], res = S.results[i];
+  var tr = document.getElementById("row-" + i);
+  if (!tr) return;
+  var st = res ? STATUS_META[res.status] : STATUS_META.PENDING;
+  var scheme = res && res.schemes && res.schemes.length
+    ? res.schemes.map(function (f) { return f.scheme; }).join(", ")
+    : (res && res.status === "NON_INSCRIT" ? "—" : "");
+  var nameShown = esc(c.nom) || esc(c.siren || c.siret || c.tva || "?");
+  tr.innerHTML =
+    '<td class="num">' + (i + 1) + "</td>" +
+    "<td><b>" + nameShown + "</b>" +
+      (res && res.detail ? '<div class="small muted">' + esc(res.detail) + "</div>" : "") + "</td>" +
+    '<td><span class="badge ' + st.cls + '">' + st.label + "</span></td>" +
+    "<td>" + esc(scheme) + "</td>" +
+    "<td class='small'>" + esc(res ? res.smp : "") + "</td>" +
+    "<td>" + esc(res ? res.peppolName : "") + "</td>" +
+    "<td>" + (res ? capsChips(res.caps) : "") + "</td>" +
+    '<td class="small muted">' + (res ? new Date(res.checkedAt).toLocaleString("fr-FR") : "") + "</td>" +
+    '<td><button class="retry-btn" onclick="recheck(' + i + ')" title="Revérifier ce client">↻</button></td>';
+  updateStats();
+}
+function updateStats() {
+  var ok = 0, ko = 0, warn = 0, err = 0;
+  S.results.forEach(function (r) {
+    if (!r) return;
+    if (r.status === "INSCRIT") ok++;
+    else if (r.status === "NON_INSCRIT") ko++;
+    else if (r.status === "INCOHÉRENT") warn++;
+    else err++;
+  });
+  $("stOk").textContent = ok; $("stKo").textContent = ko;
+  $("stWarn").textContent = warn; $("stErr").textContent = err;
+  $("btnExport").disabled = (ok + ko + warn + err) === 0;
+}
+function fmtDuration(ms) {
+  var s = Math.round(ms / 1000);
+  if (s < 60) return s + " s";
+  return Math.floor(s / 60) + " min " + (s % 60) + " s";
+}
+function updateProgress() {
+  var total = S.clients.length;
+  $("metaCount").textContent = Math.min(S.index, total) + " / " + total;
+  var pct = total ? Math.round(100 * S.index / total) : 0;
+  $("progressFill").style.width = pct + "%";
+  var now = performance.now();
+  if (S.startedAt) {
+    $("metaElapsed").textContent = fmtDuration(now - S.startedAt);
+    if (S.index > 0 && S.index < total) {
+      $("metaEta").textContent = fmtDuration((now - S.startedAt) / S.index * (total - S.index));
+    } else if (S.index >= total) {
+      $("metaEta").textContent = "terminé";
+    }
+  }
+}
+
+/* ================================================================
+   5. Moteur d'exécution (file d'attente, pause, reprise)
+   ================================================================ */
+function resetRun(clearTable) {
+  if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  S.results = []; S.index = 0; S.apiCalls = 0;
+  S.status = "idle"; S.startedAt = 0;
+  $("apiCounter").textContent = "0 appel API";
+  $("progressFill").style.width = "0%";
+  $("metaCount").textContent = "0 / " + (S.clients.length || 0);
+  $("metaElapsed").textContent = "—"; $("metaEta").textContent = "—";
+  $("btnStart").disabled = S.clients.length === 0;
+  $("btnStart").textContent = "▶ Lancer la vérification";
+  $("btnPause").disabled = true;
+  if (clearTable !== false) { $("tbody").innerHTML = ""; $("resultsCard").style.display = "none"; }
+  updateStats();
+}
+function startRun() {
+  if (S.status === "paused") {           /* reprise */
+    S.status = "running";
+    $("btnPause").disabled = false;
+    $("btnStart").disabled = true;
+    log("Reprise de la vérification.");
+    runLoop(); return;
+  }
+  if (!S.clients.length) return;
+  banner("");
+  S.results = new Array(S.clients.length);
+  S.index = 0; S.status = "running"; S.startedAt = performance.now();
+  /* rendu initial : toutes les lignes en attente */
+  var tb = $("tbody"); tb.innerHTML = "";
+  S.clients.forEach(function (c, i) {
+    var tr = document.createElement("tr");
+    tr.id = "row-" + i;
+    tb.appendChild(tr);
+    renderRow(i);
+  });
+  $("resultsCard").style.display = "";
+  $("runCard").style.display = "";
+  $("btnStart").disabled = true;
+  $("btnPause").disabled = false;
+  $("btnExport").disabled = true;
+  if (S.timer) clearInterval(S.timer);
+  S.timer = setInterval(updateProgress, 400);
+  log("Démarrage : " + S.clients.length + " client(s) à vérifier.");
+  runLoop();
+}
+async function runLoop() {
+  while (S.index < S.clients.length && S.status === "running") {
+    var i = S.index;
+    setRowRunning(i);
+    try {
+      await processClient(i);
+    } catch (e) {
+      S.status = "paused";
+      banner("Vérification interrompue : proxy injoignable sur " + PROXY +
+        ". Relancez le proxy puis cliquez « Lancer » pour reprendre.");
+      $("btnStart").disabled = false; $("btnStart").textContent = "▶ Reprendre";
+      $("btnPause").disabled = true;
+      log("Interruption : " + e.message, "err");
+      break;
+    }
+    S.index++;
+    updateProgress();
+    if (S.index >= S.clients.length) {
+      S.status = "done"; S.endedAt = performance.now();
+      if (S.timer) clearInterval(S.timer);
+      updateProgress();
+      $("btnStart").disabled = true; $("btnPause").disabled = true;
+      log("Vérification terminée : " + S.clients.length + " client(s), " + S.apiCalls + " appel(s) API, " + fmtDuration(S.endedAt - S.startedAt) + ".", "ok");
+    }
+  }
+}
+function setRowRunning(i) {
+  var tr = document.getElementById("row-" + i);
+  if (!tr) return;
+  tr.innerHTML =
+    '<td class="num">' + (i + 1) + "</td>" +
+    "<td><b>" + esc(S.clients[i].nom || S.clients[i].siren || "?") + "</b></td>" +
+    '<td><span class="badge b-pend">⚙ en cours…</span></td>' +
+    "<td></td><td></td><td></td><td></td><td></td>" +
+    '<td><button class="retry-btn" onclick="recheck(' + i + ')">↻</button></td>';
+}
+function pauseRun() {
+  if (S.status !== "running") return;
+  S.status = "paused";
+  $("btnStart").disabled = false; $("btnStart").textContent = "▶ Reprendre";
+  $("btnPause").disabled = true;
+  log("Pause demandée (le client en cours se termine).");
+}
+window.recheck = async function (i) {
+  if (S.status === "running") { log("Impossible pendant une vérification en cours.", "err"); return; }
+  setRowRunning(i);
+  try { await processClient(i); log("Client #" + (i + 1) + " revérifié.", "ok"); }
+  catch (e) { log("Erreur : " + e.message, "err"); }
+};
+
+/* ================================================================
+   6. Export XLSX (sans bibliothèque : ZIP stocké + CRC32)
+   ================================================================ */
+var CRC_TABLE = null;
+function crc32(u8) {
+  if (!CRC_TABLE) {
+    CRC_TABLE = new Int32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      CRC_TABLE[n] = c;
+    }
+  }
+  var crc = -1;
+  for (var i = 0; i < u8.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ u8[i]) & 0xFF];
+  return (crc ^ -1) >>> 0;
+}
+function xmlEsc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+}
+function colName(i) {          /* 0 -> A */
+  var s = "";
+  i++;
+  while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+  return s;
+}
+function buildSheetXml(rows) {
+  var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  for (var r = 0; r < rows.length; r++) {
+    out += '<row r="' + (r + 1) + '">';
+    for (var c = 0; c < rows[r].length; c++) {
+      var v = rows[r][c];
+      if (v === "" || v == null) continue;
+      var ref = colName(c) + (r + 1);
+      if (typeof v === "number" && isFinite(v)) {
+        out += '<c r="' + ref + '"><v>' + v + "</v></c>";
+      } else {
+        out += '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + "</t></is></c>";
+      }
+    }
+    out += "</row>";
+  }
+  return out + "</sheetData></worksheet>";
+}
+function zipStore(entries) {          /* entries : [{name, data:Uint8Array}] */
+  var chunks = [], central = [], offset = 0;
+  function u16(v) { return [v & 255, (v >> 8) & 255]; }
+  function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+  function push(arr, bytes) { for (var i = 0; i < bytes.length; i++) arr.push(bytes[i]); }
+  entries.forEach(function (e) {
+    var nameBytes = te.encode(e.name);
+    var crc = crc32(e.data);
+    var local = [];
+    push(local, [0x50, 0x4b, 0x03, 0x04]);          /* signature */
+    push(local, u16(20));                            /* version */
+    push(local, u16(0x0800));                        /* flags UTF-8 */
+    push(local, u16(0));                             /* méthode : stocké */
+    push(local, u16(0)); push(local, u16(0x0021));   /* heure/date : 1980-01-01 */
+    push(local, u32(crc));
+    push(local, u32(e.data.length));
+    push(local, u32(e.data.length));
+    push(local, u16(nameBytes.length));
+    push(local, u16(0));
+    chunks.push(new Uint8Array(local), nameBytes, e.data);
+    var cd = [];
+    push(cd, [0x50, 0x4b, 0x01, 0x02]);
+    push(cd, u16(20)); push(cd, u16(20));
+    push(cd, u16(0x0800)); push(cd, u16(0));
+    push(cd, u16(0)); push(cd, u16(0x0021));
+    push(cd, u32(crc)); push(cd, u32(e.data.length)); push(cd, u32(e.data.length));
+    push(cd, u16(nameBytes.length)); push(cd, u16(0)); push(cd, u16(0));
+    push(cd, u16(0)); push(cd, u16(0)); push(cd, u32(0));
+    push(cd, u32(offset));
+    push(cd, nameBytes);
+    central.push(new Uint8Array(cd));
+    offset += 30 + nameBytes.length + e.data.length;
+  });
+  var centralSize = central.reduce(function (a, c) { return a + c.length; }, 0);
+  var eocd = [];
+  push(eocd, [0x50, 0x4b, 0x05, 0x06]);
+  push(eocd, u16(0)); push(eocd, u16(0));
+  push(eocd, u16(entries.length)); push(eocd, u16(entries.length));
+  push(eocd, u32(centralSize)); push(eocd, u32(offset));
+  push(eocd, u16(0));
+  var total = chunks.reduce(function (a, c) { return a + c.length; }, 0) + centralSize + 22;
+  var out = new Uint8Array(total), pos = 0;
+  chunks.concat(central).forEach(function (c) { out.set(c, pos); pos += c.length; });
+  out.set(new Uint8Array(eocd), pos);
+  return out;
+}
+function ouiNon(v) { return v ? "OUI" : "NON"; }
+function exportXlsx() {
+  var header = ["Nom", "SIREN", "SIRET", "TVA", "Statut", "Scheme(s) trouvé(s)", "Plateforme (SMP)",
+    "Nom déclaré Peppol", "Facture UBL", "Avoir UBL", "CII", "Factur-X", "CDAR", "Détail", "Vérifié le"];
+  var rows = [header];
+  var labels = { INSCRIT: "INSCRIT", NON_INSCRIT: "NON INSCRIT", INCOHÉRENT: "INCOHÉRENT", ERREUR: "ERREUR", IGNORÉ: "IGNORÉ" };
+  S.clients.forEach(function (c, i) {
+    var r = S.results[i];
+    if (!r) {
+      rows.push([c.nom, c.siren, c.siret, c.tva, "NON VÉRIFIÉ", "", "", "", "", "", "", "", "", "", ""]);
+      return;
+    }
+    var caps = r.caps;
+    rows.push([
+      c.nom, c.siren, c.siret, c.tva,
+      labels[r.status] || r.status,
+      r.schemes.map(function (f) { return f.scheme + ":" + f.value; }).join(" ; "),
+      r.smp, r.peppolName,
+      caps ? ouiNon(caps.invoiceUbl) : "",
+      caps ? ouiNon(caps.creditUbl) : "",
+      caps ? ouiNon(caps.cii) : "",
+      caps ? ouiNon(caps.facturx) : "",
+      caps ? ouiNon(caps.cdar) : "",
+      r.detail,
+      new Date(r.checkedAt).toLocaleString("fr-FR")
+    ]);
+  });
+  var d = new Date();
+  var pad = function (x) { return (x < 10 ? "0" : "") + x; };
+  downloadWorkbook(rows, "PeppolCheck_resultats_" + d.getFullYear() + pad(d.getMonth() + 1) +
+    pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + ".xlsx");
+  log("Rapport Excel exporté (" + rows.length + " lignes).", "ok");
+}
+function downloadWorkbook(rows, filename) {
+  var sheetXml = buildSheetXml(rows);
+  var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    "</Types>";
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    "</Relationships>";
+  var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets><sheet name="Resultats" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    "</Relationships>";
+  var blob = new Blob([zipStore([
+    { name: "[Content_Types].xml", data: te.encode(contentTypes) },
+    { name: "_rels/.rels", data: te.encode(rels) },
+    { name: "xl/workbook.xml", data: te.encode(wb) },
+    { name: "xl/_rels/workbook.xml.rels", data: te.encode(wbRels) },
+    { name: "xl/worksheets/sheet1.xml", data: te.encode(sheetXml) }
+  ])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* ---------------- Jeu de test ---------------- */
+function makeSample() {
+  var rows = [
+    ["Nom", "SIREN", "SIRET", "TVA"],
+    ["BACK EUROP FRANCE (exemple réel de la doc)", "349041913", "34904191300025", "FR34349041913"],
+    ["ENTREPRISE BETA (fictive)", "552100554", "55210055400010", "FR55552100554"],
+    ["SOCIETE GAMMA — SIRET uniquement", "", "34904191300025", ""],
+    ["DELTA EURL — TVA uniquement", "", "", "FR34303265045"],
+    ["EPSILON — SIREN invalide (sera ignorée)", "12345678", "", ""],
+    ["ZETA — identifiant vide (non inscrit attendu)", "000000000", "", "FR00000000000"]
+  ];
+  downloadWorkbook(rows, "PeppolCheck_jeu_de_test.xlsx");
+  log("Jeu de test généré : PeppolCheck_jeu_de_test.xlsx (6 clients).", "ok");
+}
+
+/* ================================================================
+   7. Câblage UI
+   ================================================================ */
+(function init() {
+  var dz = $("dropzone"), fi = $("fileInput");
+  dz.addEventListener("click", function () { fi.click(); });
+  fi.addEventListener("change", function () { if (fi.files.length) handleFile(fi.files[0]); });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove("over"); });
+  });
+  dz.addEventListener("drop", function (e) {
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  ["selNom", "selSiren", "selSiret", "selTva"].forEach(function (id) {
+    $(id).addEventListener("change", function () { resetRun(false); buildClients(); });
+  });
+  $("btnTestProxy").addEventListener("click", testProxy);
+  $("btnStart").addEventListener("click", startRun);
+  $("btnPause").addEventListener("click", pauseRun);
+  $("btnReset").addEventListener("click", function () { resetRun(); log("Réinitialisé."); });
+  $("btnExport").addEventListener("click", exportXlsx);
+  $("btnSample").addEventListener("click", makeSample);
+})();
+</script>
+</body>
+</html>
