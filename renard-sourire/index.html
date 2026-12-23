@@ -35,13 +35,13 @@ const G=[...Array(4096)].map(R),nb=(x,y)=>{const i=Math.floor(x),j=Math.floor(y)
 const poil=(x,px,py,a,l,w,b)=>{const c=cos(a),s=sin(a),mx=px+c*l*.55-s*b*l,my=py+s*l*.55+c*b*l,ex=px+c*l-s*b*l*2.2,ey=py+s*l+c*b*l*2.2,nx=-s*w,ny=c*w;
   x.beginPath();x.moveTo(px-nx*.4,py-ny*.4);x.quadraticCurveTo(mx-nx,my-ny,ex,ey);x.quadraticCurveTo(mx+nx,my+ny,px+nx*.4,py+ny*.4);x.fill()};
 // Repeint une ébauche à coups de pinceau : chaque trait prend la couleur du dessous et suit un sens donné.
-function brosser(base,dest,n,{sens,long,large,ordre,jeu=.12,alpha=1,courbe=.12}){
+function brosser(base,dest,n,{sens,long,large,ordre,jeu=.12,alpha=1,courbe=.12,ecart=1}){
   const W=base.width,H=base.height,S=W/2,d=base.getContext('2d').getImageData(0,0,W,H).data,l=[];
   for(let k=0,t=0;k<n&&t<n*12;t++){const i=R()*W|0,j=R()*H|0,q=(j*W+i)*4;if(d[q+3]<200)continue;const x=(i-S)/S,y=(j-H/2)/S;l.push([x,y,d[q],d[q+1],d[q+2],ordre?ordre(x,y)+R()*.05:0]);k++}
   if(ordre)l.sort((a,b)=>b[5]-a[5]);
   const c=dest;c.save();c.setTransform(S,0,0,S,S,H/2);c.globalAlpha=alpha;
   for(const[x,y,r,g,b]of l){const m=nb(x*17+40,y*17+40)-.5,k=1+(R()-.5)*jeu*2+m*jeu*2.4,ch=(R()-.5)*14;c.fillStyle=`rgb(${borne(r*k+ch,0,255)|0},${borne(g*k,0,255)|0},${borne(b*k-ch,0,255)|0})`;
-    poil(c,x,y,sens(x,y)+m*.75+(R()-.5)*.22,long(x,y)*E(.65,1.25),large(x,y)*E(.6,1.3),(m*1.6+(R()-.5)*.5)*courbe*2)}
+    poil(c,x,y,sens(x,y)+(m*.75+(R()-.5)*.22)*ecart,long(x,y)*E(.65,1.25),large(x,y)*E(.6,1.3),(m*1.6+(R()-.5)*.5)*courbe*2)}
   c.restore()}
 const lavis=(x,cx,cy,r,col,a,sx=1,sy=1,op='source-atop')=>{x.save();x.globalCompositeOperation=op;x.translate(cx,cy);x.scale(sx,sy);const g=x.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,col+Math.round(a*255).toString(16).padStart(2,'0'));g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(-r,-r,2*r,2*r);x.restore()};
 const miroir=(x,f)=>{f(1);x.save();x.scale(-1,1);f(-1);x.restore()};
@@ -81,14 +81,41 @@ function peindrePoitrail(){
   x.fillStyle='#96502a';x.beginPath();x.ellipse(0,.55,.86,1.15,0,0,7);x.fill();x.fillStyle='#efe6d6';x.beginPath();x.ellipse(0,.3,.62,1.05,0,0,7);x.save();x.globalCompositeOperation='source-atop';x.fill();x.restore();
   lavis(x,0,-.45,.75,'#5c5f66',.8);lavis(x,.6,.4,.6,'#4a2414',.7);lavis(x,0,1,.8,'#2c3b3a',.8);
   const o={sens:(a,b)=>PI/2-a*1.1,ordre:(a,b)=>b};brosser(b,y,9000*Q,{...o,long:()=>.2,large:()=>.013,jeu:.16});brosser(b,y,26000*Q,{...o,long:()=>.16,large:()=>.0036,jeu:.24});return f}
-function peindrePatte(){
-  const N=PC?1024:640,[b,x]=toile(N),[f,y]=toile(N);x.setTransform(N/2,0,0,N/2,N/2,N/2);
-  x.fillStyle='#2b1c1a';x.beginPath();x.moveTo(-.3,1);x.bezierCurveTo(-.3,.5,-.42,.2,-.46,-.05);x.bezierCurveTo(-.4,-.4,.4,-.4,.46,-.05);x.bezierCurveTo(.42,.2,.3,.5,.34,1);x.fill();
-  const doigts=[[-.36,-.2,.17],[-.13,-.34,.19],[.14,-.34,.19],[.37,-.2,.17]];
-  for(const[a,c,r]of doigts){x.fillStyle='#2f1f1c';x.beginPath();x.ellipse(a,c,r,r*1.45,a*.5,0,7);x.fill()}
-  lavis(x,-.2,-.3,.45,'#7a5a4c',.6);lavis(x,0,1,.75,'#9a532a',.8);lavis(x,.35,.3,.4,'#0b0707',.7);
-  for(const a of[-.25,0,.26])lavis(x,a,-.22,.2,'#050303',.95,.22,1.3);
-  const o={sens:(a,b)=>-PI/2+a*.7,ordre:(a,b)=>-b};brosser(b,y,5000*Q,{...o,long:()=>.12,large:()=>.013,jeu:.2});brosser(b,y,9000*Q,{...o,long:()=>.09,large:()=>.006,jeu:.34});
+function peindrePatte(){ // patte avant vue de face, posée : doigts vers le bas
+  const N=PC?1024:768,[b,x]=toile(N),[f,y]=toile(N);x.setTransform(N/2,0,0,N/2,N/2,N/2);
+  x.fillStyle='#33262a';x.fillStyle='#352825';x.beginPath();x.moveTo(-.27,-.95);x.bezierCurveTo(-.25,-.5,-.22,-.3,-.25,-.08);x.bezierCurveTo(-.36,.06,-.43,.22,-.4,.42);x.lineTo(.4,.42);x.bezierCurveTo(.42,.22,.36,.06,.25,-.08);x.bezierCurveTo(.22,-.3,.26,-.5,.29,-.95);x.fill();
+  const doigts=[[-.3,.36,.135,.21,.16],[.3,.36,.135,.21,-.16],[-.115,.47,.14,.25,.05],[.115,.47,.14,.25,-.05]];
+  // Chaque doigt : ombre dessous, masse, lumière sur la phalange
+  for(const[a,c,w,h,r]of doigts){x.save();x.translate(a,c);x.rotate(r);x.fillStyle='#352825';x.beginPath();x.ellipse(0,0,w,h,0,0,7);x.fill();x.restore()}
+  lavis(x,0,-1,.85,'#a85c30',.95,1,1);lavis(x,-.2,-.35,.3,'#75503f',.55,.45,1.6);lavis(x,.24,-.2,.3,'#0d0808',.6,.5,1.8);
+  lavis(x,-.06,.08,.3,'#7b6154',.6,1,.6);
+  for(const[a,c,w,h]of doigts){lavis(x,a-.025,c-.05,w*1.05,'#8d7465',.75,.8,1);lavis(x,a,c+h*.95,w*1.2,'#0d0808',.85,1.1,.6)}
+  for(const[a,c,h]of[[-.215,.42,.24],[0,.45,.3],[.215,.42,.24]])lavis(x,a,c,h,'#060303',1,.16,1);
+  const o={sens:(a,b)=>PI/2-a*(b<.1?.25:.55)+(b>.25?a*.2:0),ordre:(a,b)=>b};y.drawImage(b,0,0);
+  brosser(b,y,7000*Q,{...o,long:(a,b)=>b<0?.13:.06,large:()=>.0085,jeu:.18,courbe:.06});brosser(b,y,22000*Q,{...o,long:(a,b)=>b<0?.11:.05,large:()=>.0034,jeu:.34,courbe:.08});
+  y.setTransform(N/2,0,0,N/2,N/2,N/2);
+  // Petites griffes sombres et arrondies, à demi cachées par les poils
+  for(const[a,c,w,h,r]of doigts){const gx=a-r*h*.4,gy=c+h*.86;y.fillStyle='#0b0706';y.beginPath();y.ellipse(gx,gy+.02,.032,.062,r,0,7);y.fill();y.fillStyle='#8c7a6cbb';y.beginPath();y.ellipse(gx-.009,gy+.03,.008,.03,r,0,7);y.fill();
+    for(let k=0;k<26;k++){y.fillStyle=C(['#3b2d29','#574339','#231917']);poil(y,gx+E(-.07,.07),gy-.075+E(-.03,.01),PI/2+E(-.25,.25),E(.05,.085),.0045,0)}}
+  // Le haut de la patte se fond dans le poitrail
+  y.globalCompositeOperation='destination-out';const g=y.createLinearGradient(0,-.95,0,-.42);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');y.fillStyle=g;y.fillRect(-1,-1,2,.6);
+  return f}
+function peindreBranche(){
+  const W=PC?3072:2048,H=W/8,[b,x]=toile(W,H),[f,y]=toile(W,H);x.setTransform(W/2,0,0,W/2,W/2,H/2);
+  const haut=a=>-.05+.012*sin(a*7+1)+.006*sin(a*19),bas=a=>.05+.01*sin(a*6)+.005*sin(a*23+2);
+  const forme=()=>{x.beginPath();for(let i=0;i<=90;i++)x.lineTo(-1+i/45,haut(-1+i/45));for(let i=90;i>=0;i--)x.lineTo(-1+i/45,bas(-1+i/45));x.closePath()};
+  forme();const g=x.createLinearGradient(0,-.06,0,.06);g.addColorStop(0,'#a68a63');g.addColorStop(.35,'#7a5f43');g.addColorStop(.75,'#443326');g.addColorStop(1,'#1f1813');x.fillStyle=g;x.fill();
+  for(let i=0;i<26;i++)lavis(x,E(-1,1),E(-.04,.04),E(.02,.05),C(['#c2aa80','#2c2018','#8b7a5c']),.5,2.6,.5);
+  y.drawImage(b,0,0);const o={sens:(a,b)=>.07*cos(a*7+1)+(R()<.5?PI:0),ecart:.22,courbe:.02};brosser(b,y,4000*Q,{...o,long:()=>.03,large:()=>.0026,jeu:.2});brosser(b,y,6000*Q,{...o,long:()=>.018,large:()=>.0011,jeu:.38});
+  // Écorce : plaques fendues, une arête claire au-dessus de chaque fente, quelques nœuds
+  y.setTransform(W/2,0,0,W/2,W/2,H/2);y.lineCap='round';
+  for(let i=0;i<420;i++){const a=E(-1,1),t=E(.08,.95),l=E(.008,.04),c=haut(a)+(bas(a)-haut(a))*t,d=E(-.004,.004),w=E(.0008,.0024);for(const[dy,k]of[[-.0022,'#c9ab7c77'],[0,'#140d09d0']]){y.strokeStyle=k;y.lineWidth=w;y.beginPath();y.moveTo(a,c+dy);y.quadraticCurveTo(a+l*.5,c+d+dy,a+l,c+d*.4+dy);y.stroke()}
+    if(i%3===0){y.strokeStyle='#140d0999';y.lineWidth=w*.7;y.beginPath();y.moveTo(a+l*.5,c);y.lineTo(a+l*.5+E(-.004,.004),c+E(.006,.014));y.stroke()}}
+  for(const a of[-.62,-.02,.37,.8]){const c=.008;for(let k=5;k--;){y.strokeStyle=k%2?'#1a110cbb':'#a68a6399';y.lineWidth=.0018;y.beginPath();y.ellipse(a,c,.005+k*.0045,.003+k*.003,.1,0,7);y.stroke()}}
+  y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='destination-in';y.drawImage(b,0,0);y.globalCompositeOperation='source-over';
+  y.setTransform(W/2,0,0,W/2,W/2,H/2);
+  // Mousse, en coussins éclairés par le dessus
+  for(let i=0;i<9000*Q;i++){const a=E(-1,1),m=nb(a*13+70,3)*1.5-.45;if(m<=0)continue;const v=R()*m,c=haut(a)+v*.062;y.fillStyle=v<m*.35?C(['#b3c257','#9ab048','#c8d06a']):C(['#6d8a38','#4d6d2e','#3a5626']);y.globalAlpha=.9;poil(y,a,c+.004,-PI/2+E(-.8,.8),E(.006,.016),.0012,E(-.2,.2))}
   return f}
 const VERTS=[['#9fb53e','#5f8a2c','#d9dc78'],['#6fa03e','#38702f','#b4d070'],['#4f8a45','#235636','#93c07a'],['#b9b843','#7d9230','#f0e58c'],['#3f7a4a','#1a4630','#7fb58a'],['#86a83a','#446f2a','#d0d873'],['#5c9440','#2c6233','#a8cc6d'],['#a8a23c','#6a7d2c','#e6d884']];
 function peindreFeuilles(){ // 8 feuilles différentes, rangées en 4 × 2
@@ -212,7 +239,11 @@ for(let i=0,n=0;n<(PC?64:58)&&i<3000;i++){const th=n*2.399+E(-.2,.2),rr=E(1,1.28
   rideau.push(neuve({x,y,l,a,t:E(.75,1.08),dx:cos(th)*E(.12,.34),dy:sin(th)*E(.1,.3),da:s*E(1.5,2.5),rac:E(0,.2),ret:E(0,.45)+.25*abs(y)/1.2,par:.075}));n++}
 const devant=[];for(let i=0;i<9;i++){const a=i/9*2*PI+.35;devant.push(neuve({coin:[cos(a),sin(a)],l:E(.75,1.05),t:.36,flou:E(3,4),a:versA(-cos(a),-sin(a))+C([-1,1])*E(.6,1.1),par:.2}))}
 const majH=feuillage(haie,5),majR=feuillage(rideau,6),majD=feuillage(devant,9);
-await pause();const tp=tex(peindrePatte()),pattes=[-1,1].map(s=>couche(tp,.5,.5,0,0,5.5,`q.x*=cote;float a=cote*-.12;q=mat2(cos(a),sin(a),-sin(a),cos(a))*q+vec2(cote*mix(.2,.45,ouvert),mix(-1.7,-1.03,ouvert))+regard*.05;`,{traits:{value:0},cote:{value:s},ouvert:{value:0}}));pattes.forEach(p=>p.material.side=T.DoubleSide);
+await pause();couche(tex(peindreBranche()),5.4,.675,0,-.93,5.2,'q.y+=.018*sin(q.x*2.2+.6);q+=regard*.045;',{traits:{value:0}});
+await pause();const tp=tex(peindrePatte()),pattes=[];
+for(const s of[-1,1]){ // ombre portée sur la branche, puis la patte
+  const om=couche(tp,.6,.6,0,0,5.3,`q.x*=cote;q+=vec2(cote*.285+.022,-.865)+regard*.045;`,{traits:{value:0},cote:{value:s}});om.material.fragmentShader='uniform sampler2D img;varying vec2 u,p;void main(){float k=texture2D(img,u,4.).a*smoothstep(-.78,-.86,p.y);gl_FragColor=vec4(0.,0.,0.,k*.6);}';om.material.side=T.DoubleSide;
+  const m=couche(tp,.6,.6,0,0,5.5,`q.x*=cote;float a=cote*.07;q=mat2(cos(a),sin(a),-sin(a),cos(a))*q+vec2(cote*.285,-.845+.05*(1.-ouvert))+regard*.045;`,{traits:{value:0},cote:{value:s},ouvert:{value:0}});m.material.side=T.DoubleSide;pattes.push(m)}
 // Rayons, poussières dorées, grain du papier et vignette
 {const g=new T.PlaneGeometry(2,2),v='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const r=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthTest:false,blending:T.AdditiveBlending,uniforms:U,vertexShader:v,fragmentShader:BRUIT+`uniform float temps,jour;varying vec2 u;void main(){vec2 d=u-vec2(-.1,1.25);float a=atan(d.x,-d.y);float s=bruit(vec2(a*9.+temps*.05,1.))*bruit(vec2(a*23.-temps*.07,5.));gl_FragColor=vec4(vec3(1.,.86,.5)*s*1.1*(1.-smoothstep(.2,1.45,length(d)))*mix(.12,.5,jour),1.);}`}));r.renderOrder=8;r.frustumCulled=false;
