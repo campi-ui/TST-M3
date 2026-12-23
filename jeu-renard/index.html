@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pépin et le renard</title>
+<meta name="claude:search" content="Jeu 3D d'infiltration pour téléphone, en français, au style d'album illustré. On guide un mulot au chapeau de gland dans une forêt pour rapporter neuf mûres au terrier, en se cachant sous les feuilles pour échapper à un renard. Joystick tactile, cailloux pour faire diversion, planche de trois cases quand on est attrapé.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#16301f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--nuit:#16301f;--creme:#fdf6df;--renard:#dc5a2a;--encre:#1b2a20}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--nuit);color:var(--creme);font:17px/1.45 Andika,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+h1,h2,.pop,button,#compte{font-family:Grandstander,"Trebuchet MS",sans-serif}
+[hidden]{display:none!important}
+#vue{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.plein{position:fixed;inset:0}
+#hud{pointer-events:none}
+#haut{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+#compte{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;text-shadow:0 2px 0 #0006}
+#compte svg{width:30px;height:30px}
+#compte small{font-size:16px;font-weight:700}
+#oeil{width:76px;height:50px}
+#son{pointer-events:auto;width:44px;height:44px;border:0;border-radius:50%;background:#0f2417b0;color:var(--creme);padding:10px}
+#recit{position:absolute;top:72px;left:50%;transform:translateX(-50%);width:min(88vw,430px);text-align:center;color:var(--creme);text-shadow:0 1px 4px #0c1c12,0 0 14px #0c1c12;transition:opacity .4s}
+#caillou{pointer-events:auto;position:absolute;right:22px;bottom:34px;width:80px;height:80px;border-radius:50%;border:3px solid var(--creme);background:#26452fd9;color:var(--creme);font-size:19px;font-weight:700;padding:0;touch-action:none}
+#caillou svg{display:block;width:32px;height:24px;margin:0 auto 2px}
+#caillou:disabled{opacity:.4}
+#manche{position:absolute;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:3px solid #fdf6df88;background:#0f241755}
+#manche i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--creme)}
+.fleche{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px}
+.pop{position:absolute;left:0;top:0;font-weight:800;font-size:44px;color:var(--creme);-webkit-text-stroke:7px var(--encre);paint-order:stroke fill;white-space:nowrap}
+button.gros{border:0;border-radius:18px;background:var(--renard);color:#fff;font-size:22px;font-weight:800;padding:15px 30px 12px;min-height:56px;box-shadow:0 5px 0 #8f3213;touch-action:manipulation}
+button.gros:active{transform:translateY(4px);box-shadow:0 1px 0 #8f3213}
+button:focus-visible{outline:3px solid #ffe08a;outline-offset:3px}
+#titre{overflow:hidden;background:var(--nuit)}
+#titre>svg{position:absolute;inset:0;width:100%;height:100%}
+#mots{position:absolute;left:0;right:0;bottom:0;padding:90px 24px 38px;text-align:center;background:linear-gradient(#10261800,#102618e8 38%,#102618)}
+h1{font-size:clamp(38px,11vw,52px);line-height:1.02;margin:0 0 10px;text-wrap:balance}
+#mots p{margin:0 auto 18px;max-width:34ch}
+#planche{color:var(--encre)}
+#planche p{position:absolute;left:24px;right:24px;margin:0;text-align:center;font-size:18px;transition:opacity .35s}
+#planche button{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);white-space:nowrap}
+#planche button:active{transform:translate(-50%,4px)}
+@media(orientation:landscape) and (max-height:560px){#mots{right:auto;width:min(48vw,430px);top:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px 24px;background:linear-gradient(90deg,#102618 60%,#10261800)}h1{font-size:38px}#recit{top:66px;width:60vw}#caillou{bottom:20px}#planche p{font-size:15px}#planche button{padding:8px 24px;min-height:44px;font-size:18px;bottom:10px}}
+</style>
+</head>
+<body>
+<canvas id="vue" aria-label="Forêt en 3D : faites glisser le doigt pour déplacer Pépin"></canvas>
+
+<div id="hud" class="plein" hidden>
+  <svg id="versmaison" class="fleche" viewBox="-22 -22 44 44"><path d="M18 0 4-11v22z" fill="#ffe08a"/><circle r="9" cx="-3" fill="#ffe08a"/><path d="M-8 5v-5a5 5 0 0 1 10 0v5z" fill="#6b3f1f"/></svg>
+  <svg id="versrenard" class="fleche" viewBox="-22 -22 44 44"><path d="M20 0 6-10v20z" fill="#dc5a2a"/><g id="tete"><path d="M-14-13-5-7h8l9-6-1 14L-1 13-13 1z" fill="#dc5a2a"/><path d="M-9 3-1 13 7 3l-8 3z" fill="#fff"/><circle cx="-6" cy="-1" r="2" fill="#1b2a20"/><circle cx="4" cy="-1" r="2" fill="#1b2a20"/></g></svg>
+  <div id="haut">
+    <div id="compte"><svg viewBox="0 0 30 30"><g fill="#6d5bd0"><circle cx="10" cy="14" r="5"/><circle cx="19" cy="14" r="5"/><circle cx="14.500" cy="20" r="5.500"/></g><g fill="#a99cf2"><circle cx="9" cy="12" r="1.500"/><circle cx="18" cy="12" r="1.500"/></g><path d="M15 11C9 9 8 5 8 5s6-1 7 4c1-5 7-4 7-4s-1 4-7 6z" fill="#8fb548"/></svg><span><span id="rentrees">0</span> / 9 <small id="portees"></small></span></div>
+    <svg id="oeil" viewBox="0 0 76 50" role="img" aria-label="Vigilance du renard"><path d="M3 27 10 13 9 5l12 5L38 2l15 7 13-5-1 10 8 13-9 14-13-1-12 8-12-7-13 2z" fill="#dc5a2a"/><clipPath id="co"><circle cx="38" cy="26" r="17"/></clipPath><g clip-path="url(#co)"><circle cx="38" cy="26" r="17" fill="#fff"/><rect id="iris" x="34" y="19" width="8" height="16" rx="3" fill="#1b2a20"/><rect id="paupiere" x="18" y="-8" width="40" height="36" fill="#b54319"/></g></svg>
+    <button id="son" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="ondes" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+  </div>
+  <div id="recit" aria-live="polite"></div>
+  <div id="pops"></div>
+  <div id="manche" hidden><i></i></div>
+  <button id="caillou" aria-label="Lancer un caillou"><svg viewBox="0 0 32 24"><path d="M3 17C2 8 11 2 19 4s12 9 9 14-24 6-25-1z" fill="#b9bfae"/><path d="M8 11c3-4 7-5 10-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>× 3</button>
+</div>
+
+<div id="planche" class="plein" hidden>
+  <p style="top:4%">Une patte, puis l’autre…</p>
+  <p id="chute" style="top:77%"></p>
+  <button class="gros" id="encore">Repartir du terrier</button>
+</div>
+
+<div id="titre" class="plein">
+  <svg id="affiche" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div id="mots"><h1 id="gt">Pépin et le renard</h1><p id="gp">Rapporte neuf mûres au terrier. Avance à petits pas, et cache-toi sous les feuilles.</p><button class="gros" id="jouer">Entrer dans la forêt</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), {sin,cos,PI,hypot,atan2,min,max,abs}=Math;
+const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let graine=11; const R=()=>{graine=graine*16807%2147483647;return graine/2147483647};
+const entre=(a,b)=>a+(b-a)*R(), choix=l=>l[R()*l.length|0], borne=(v,a,b)=>max(a,min(b,v));
+const ecartAngle=(a,b)=>atan2(sin(a-b),cos(a-b));
+
+/* ---------- Affiche de titre ---------- */
+{
+  const feuille=(x,y,l,a,c1,c2)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${l/100})"><path d="M0 0C-46-22-42-78 0-104 42-78 46-22 0 0" fill="${c1}"/><path d="M0 0C46-22 42-78 0-104 6-70-5-40 0 0" fill="${c2}"/><path d="M0 0C-4-36 4-66 0-92" stroke="#0004" stroke-width="2" fill="none"/></g>`;
+  const verts=[['#7f9a35','#5f7d2c'],['#4f7a35','#386128'],['#a3ae3f','#7e9334'],['#2f5a31','#214627']];
+  let s=`<defs><linearGradient id="ciel" x2="0" y2="1"><stop stop-color="#55702c"/><stop offset="1" stop-color="#1c3c26"/></linearGradient><linearGradient id="tronc"><stop stop-color="#e6bd57"/><stop offset="1" stop-color="#9a7a34"/></linearGradient></defs><rect x="-500" width="1400" height="800" fill="url(#ciel)"/>
+  <path d="M300-10C318 220 300 420 210 590L420 620V-10z" fill="url(#tronc)"/><path d="M352-10c4 220 0 400-50 610h700V-10z" fill="#5d5a2a"/>`;
+  for(let i=0;i<34;i++)s+=feuille(entre(-10,300),entre(60,330),entre(60,120),entre(-90,90),...verts[3]);
+  let bord=''; for(let i=0;i<=56;i++){const a=i/56*2*PI,r=i%2?1:.9;bord+=(i?'L':'M')+(178+cos(a)*150*r).toFixed(1)+' '+(335+sin(a)*118*r).toFixed(1)}
+  s+=`<path d="M62 270 50 128l92 92z" fill="#dc5a2a"/><path d="M50 128l12 60 34-14z" fill="#1d1a18"/><path d="M296 270l12-142-92 92z" fill="#dc5a2a"/><path d="M308 128l-12 60-34-14z" fill="#1d1a18"/><path d="${bord}z" fill="#dc5a2a"/>`;
+  for(let i=0;i<40;i++){const x=entre(60,296),y=entre(250,430);s+=`<path d="M${x} ${y}l${entre(-5,5)} 13" stroke="${choix(['#f08a4b','#b23f17'])}" stroke-width="2.500" stroke-linecap="round"/>`}
+  for(const [x,r] of [[116,47],[238,40]])s+=`<circle cx="${x}" cy="318" r="${r}" fill="#fff"/><path d="M${x-r} 318a${r} ${r} 0 0 1 ${2*r} 0q-${r}-22-${2*r} 0" fill="#bcdcec"/><rect class="pup" x="${x-7}" y="308" width="14" height="${r*.8}" rx="6" fill="#17120f"/><path d="M${x-r-8} ${318-r*.5}q${r}-${r*.9} ${2*r+14}-2" stroke="#8f3213" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  for(let i=0;i<46;i++){const a=i/46*2*PI,x=178+cos(a)*entre(182,225),y=352+sin(a)*entre(150,205);s+=feuille(x,y,entre(70,125),a*57.3-90+entre(-40,40),...verts[i%3])}
+  s+=`<path d="M0 585q190-50 400 25v200H0z" fill="#6d8732"/><path d="M0 625q210-40 400 18v180H0z" fill="#33552c"/>`;
+  for(let i=0;i<9;i++){const x=entre(10,390),y=entre(560,610);s+=`<path d="M${x} ${y+50}V${y}" stroke="#a9bd72" stroke-width="2"/><g stroke="#fdf6df" stroke-width="1.500">${[...Array(12)].map((_,k)=>`<path d="M${x} ${y}l${cos(k*PI/6)*11} ${sin(k*PI/6)*11}"/>`).join('')}</g>`}
+  s+=`<g transform="translate(316 420) scale(.85)"><path d="M18 74q44 10 40-26" stroke="#c98d6a" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cy="62" rx="24" ry="28" fill="#d99a4e"/><ellipse cx="-4" cy="68" rx="14" ry="19" fill="#f6dfae"/><circle cx="-27" cy="2" r="18" fill="#d99a4e"/><circle cx="-27" cy="3" r="11" fill="#eeb09a"/><circle cx="27" cy="2" r="18" fill="#d99a4e"/><circle cx="27" cy="3" r="11" fill="#eeb09a"/><ellipse cy="20" rx="27" ry="24" fill="#e2a85c"/><path d="M-22 5q22-34 44 0z" fill="#80532a"/><path d="M0-14v-11" stroke="#80532a" stroke-width="5" stroke-linecap="round"/><circle cx="-12" cy="20" r="4" fill="#1b2a20"/><circle cx="8" cy="20" r="4" fill="#1b2a20"/><circle cx="-3" cy="29" r="3.500" fill="#a14b3b"/><path d="M-22 40q22 14 44 0v9q-22 13-44 0z" fill="#c9302c"/><path d="M16 46l14 20-13 2-8-18z" fill="#a32320"/></g>`;
+  for(let i=0;i<13;i++)s+=feuille(i*34-6,700+entre(-20,40),entre(90,140),entre(-35,35),'#1d4027','#16331f');
+  $('affiche').innerHTML=s;
+  const cadrer=()=>$('affiche').setAttribute('viewBox',innerWidth>innerHeight?'-260 150 760 350':'0 0 400 800');cadrer();addEventListener('resize',cadrer);
+  const suivre=e=>{const x=(e.clientX/innerWidth-.5)*34,y=(e.clientY/innerHeight-.4)*24;document.querySelectorAll('.pup').forEach(p=>p.setAttribute('transform',`translate(${x} ${y})`))};
+  $('titre').addEventListener('pointermove',suivre); $('titre').addEventListener('pointerdown',suivre);
+}
+
+if(!window.THREE){$('gp').textContent='La 3D n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.';$('jouer').hidden=true}
+else{
+/* ---------- Outils 3D ---------- */
+const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const rendu=new T.WebGLRenderer({canvas:$('vue'),antialias:true,powerPreference:'high-performance'});
+rendu.setPixelRatio(min(devicePixelRatio,2)); rendu.shadowMap.enabled=true; rendu.shadowMap.type=T.PCFShadowMap;
+const paliers=new T.DataTexture(new Uint8Array([110,185,255]),3,1,T.RedFormat); paliers.minFilter=paliers.magFilter=T.NearestFilter; paliers.needsUpdate=true;
+const toon=(c,o={})=>new T.MeshToonMaterial({color:c,gradientMap:paliers,...o});
+const peintToon=(o={})=>toon(0xffffff,{vertexColors:true,side:T.DoubleSide,...o});
+// Donne une couleur (fixe, ou selon la position) à une géométrie, puis fusionne le tout.
+const peindre=(g,c,m)=>{g=g.index?g.toNonIndexed():g; const p=g.attributes.position,k=new Float32Array(p.count*3),q=new T.Color();
+  for(let i=0;i<p.count;i++){q.set(typeof c==='function'?c(p.getX(i),p.getY(i),p.getZ(i),i):c);q.toArray(k,i*3)}
+  g.setAttribute('color',new T.BufferAttribute(k,3)); if(m)g.applyMatrix4(m); return g};
+const fusion=l=>{const g=new T.BufferGeometry(); for(const n of['position','normal','color']){const t=new Float32Array(l.reduce((s,x)=>s+x.attributes[n].array.length,0));let o=0;for(const x of l){t.set(x.attributes[n].array,o);o+=x.attributes[n].array.length}g.setAttribute(n,new T.BufferAttribute(t,3))}return g};
+const mat=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),V(sx,sy,sz));
+const pose=(g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;return o};
+// Grande feuille arquée, bicolore de part et d'autre de la nervure.
+const feuille3=(l,w,h,chute,c1,c2)=>{const g=new T.PlaneGeometry(1,1,4,7),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i)*2,t=p.getY(i)+.5,la=sin(PI*t**.8)*w*(1-t*.15)+.02;p.setXYZ(i,x*la,h*sin(t*PI*.62)-chute*t*t+abs(x)*la*.22,t*l)}
+  g.computeVertexNormals(); const n=g.toNonIndexed(); return peindre(n,(x,y,z,i)=>{const d=i-i%3,q=n.attributes.position;return q.getX(d)+q.getX(d+1)+q.getX(d+2)<0?c1:c2})};
+
+/* ---------- Scène ---------- */
+const scene=new T.Scene(), cam=new T.PerspectiveCamera(60,1,.1,90), RAYON=28;
+scene.fog=new T.Fog(0,15,46); scene.background=new T.Color();
+const ciel=new T.HemisphereLight(0xffffff,0x35522d,1.7), soleil=new T.DirectionalLight(0xffffff,2.6);
+soleil.castShadow=true; soleil.shadow.mapSize.set(1024,1024); soleil.shadow.bias=-.002; soleil.shadow.normalBias=.05;
+Object.assign(soleil.shadow.camera,{left:-15,right:15,top:17,bottom:-15,near:1,far:60});
+scene.add(ciel,soleil,soleil.target);
+
+{ // Sol peint au pinceau
+  const c=document.createElement('canvas'),n=c.width=c.height=1024,x=c.getContext('2d'); x.fillStyle='#6f8a35';x.fillRect(0,0,n,n);
+  const tache=(px,py,r,col,al)=>{x.globalAlpha=al;x.fillStyle=col;x.beginPath();for(let i=0;i<9;i++){const a=i/9*2*PI,q=r*entre(.7,1.15);x.lineTo(px+cos(a)*q,py+sin(a)*q*.75)}x.fill()};
+  for(let i=0;i<150;i++)tache(R()*n,R()*n,entre(20,80),choix(['#5b7a30','#7f9739','#4d6d2e','#8ea03d']),.4);
+  for(let i=0;i<46;i++)tache(R()*n,R()*n,entre(16,46),'#c9bd55',.5);
+  tache(n/2,n/2+60,70,'#c2a45a',.6); x.lineCap='round';
+  for(let i=0;i<5200;i++){x.globalAlpha=.45;x.strokeStyle=choix(['#48682b','#93a846','#587a30','#b7b552']);x.lineWidth=entre(1,2.600);const a=R()*n,b=R()*n;x.beginPath();x.moveTo(a,b);x.lineTo(a+entre(-4,4),b-entre(4,12));x.stroke()}
+  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
+  const sol=new T.Mesh(new T.CircleGeometry(48,48),toon(0xffffff,{map:t})); sol.rotation.x=-PI/2; sol.receiveShadow=true; scene.add(sol);
+}
+
+const obstacles=[], fondus=[], buissons=[], decor=[];
+const libre=(x,z,d)=>hypot(x,z-2)>d+3.5&&obstacles.every(o=>hypot(o.x-x,o.z-z)>o.r+d)&&buissons.every(b=>hypot(b.x-x,b.z-z)>b.r+d);
+const placer=(d,r0,r1)=>{for(let i=0;i<300;i++){const a=R()*2*PI,r=entre(r0,r1),x=cos(a)*r,z=sin(a)*r;if(libre(x,z,d))return[x,z]}return null};
+const arbre=(x,z,r)=>{
+  const h=15,g=new T.CylinderGeometry(r*.72,r,h,11,8),p=g.attributes.position,tw=R()*9;
+  for(let i=0;i<p.count;i++){const y=p.getY(i)+h/2,a=atan2(p.getZ(i),p.getX(i)),pied=max(0,1-y/2.6)**2,k=1+pied*(.45+.4*max(0,sin(a*4+tw)))+.05*sin(a*5+y);p.setX(i,p.getX(i)*k+sin(y*.22+tw)*.35);p.setZ(i,p.getZ(i)*k);p.setY(i,y)}
+  const n=g.toNonIndexed();n.computeVertexNormals();
+  const l=[peindre(n,(a,y,b,i)=>{const s=(i/6|0)*7%5;return ['#a88443','#8d6c38','#b8944c','#7c6034','#97773c'][s]})];
+  for(let i=0;i<5;i++)l.push(peindre(new T.SphereGeometry(.5,7,5),choix(['#6d8a34','#8a9d3e']),mat(cos(i*1.3+tw)*r*1.05,entre(.2,3.5),sin(i*1.3+tw)*r*1.05,0,0,0,.9,.5,.9)));
+  const m=pose(fusion(l),peintToon({transparent:true}),x,0,z); m.receiveShadow=true; scene.add(m);
+  obstacles.push({x,z,r:r*1.15}); fondus.push({m,x,z,r}); return m};
+arbre(0,0,2.300);
+{ // Le terrier, au pied du grand arbre
+  const g=new T.Group(); g.position.set(0,.05,3.75); g.rotation.x=-.12;
+  const bois=pose(new T.TorusGeometry(.95,.2,7,20),toon(0x6b3f1f),0,.92,0), fond=new T.Mesh(new T.CircleGeometry(.95,22),new T.MeshBasicMaterial({color:0xffd873,fog:false})); fond.position.set(0,.92,.02);
+  const porte=pose(new T.CylinderGeometry(.9,.9,.13,20),toon(0xb0432b),-1.25,.92,.55); porte.rotation.x=PI/2; const gond=new T.Group(); gond.position.set(-.95,0,.05); porte.position.set(.9,.92,0); gond.add(porte); gond.rotation.y=-2.1;
+  g.add(bois,fond,gond); scene.add(g);
+  const lueur=new T.PointLight(0xffc35a,6,9,1.6); lueur.position.set(0,1.3,5.2); scene.add(lueur);
+}
+for(let i=0;i<24;i++){const r=entre(.9,1.7),p=placer(r+2.200,7,RAYON-1);if(p)arbre(...p,r)}
+for(let i=0;i<30;i++){const a=i/30*2*PI;arbre(cos(a)*(RAYON+entre(3,7)),sin(a)*(RAYON+entre(3,7)),entre(1.3,2.300))}
+const VERTS=[['#7f9d38','#5e7f2e'],['#5d8a3a','#42692d'],['#a5b043','#7e9636'],['#4a7a3c','#335a2e']];
+const touffe=(n,l,w,h,pal)=>{const t=[];for(let i=0;i<n;i++){const [a,b]=R()<.75?pal:choix(VERTS),k=i%2?.68:1;t.push(peindreGarde(feuille3(l*k*entre(.85,1.1),w,h*(i%2?1.3:1)*entre(.9,1.1),h*.55,a,b),mat(0,0,0,0,i/n*2*PI+entre(-.2,.2),0)))}return fusion(t)};
+const peindreGarde=(g,m)=>g.applyMatrix4(m);
+for(let i=0;i<22;i++){const p=i<4?[[7,5],[-6.500,6.500],[-8,-4],[6,-7]][i]:placer(2.600,9,RAYON-2);if(!p||(i<4&&!libre(...p,.8)))continue;
+  const m=pose(touffe(13,2.300,.62,2,VERTS[i%4]),peintToon({transparent:true}),p[0],0,p[1]);scene.add(m);buissons.push({m,x:p[0],z:p[1],r:1.750})}
+for(let i=0;i<20;i++){const p=placer(1,6,RAYON);if(!p)continue;const r=entre(.45,.9);obstacles.push({x:p[0],z:p[1],r});
+  decor.push(peindre(new T.DodecahedronGeometry(r,0),(x,y)=>y>r*.35?'#8fa04a':'#8b8f7d',mat(p[0],r*.35,p[1],0,R()*6,.2,1.2,.85,1)))}
+for(let i=0;i<46;i++){const a=R()*2*PI,r=entre(5.500,RAYON+3),x=cos(a)*r,z=sin(a)*r;if(!obstacles.every(o=>hypot(o.x-x,o.z-z)>o.r+.3))continue;
+  if(i%3){const h=entre(1,1.9);decor.push(peindre(new T.CylinderGeometry(.025,.035,h,4),'#b5c274',mat(x,h/2,z)));
+    for(let k=0;k<26;k++){const u=1-2*(k+.5)/26,q=(1-u*u)**.5,f=k*2.4,d=V(cos(f)*q,u,sin(f)*q),e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d));decor.push(peindre(new T.ConeGeometry(.045,.34,3),'#fffbe9',new T.Matrix4().compose(V(x,h,z).addScaledVector(d,.2),new T.Quaternion().setFromEuler(e),V(1,1,1))))}}
+  else{const h=entre(.4,.8);decor.push(peindre(new T.CylinderGeometry(.09,.13,h,7),'#f3e6c4',mat(x,h/2,z)),peindre(new T.SphereGeometry(.36,10,5,0,7,0,PI/2),(x,y,z,i)=>(i/6|0)%7==0?'#fff3da':'#c8412d',mat(x,h-.05,z)))}}
+{const m=pose(fusion(decor),peintToon());m.receiveShadow=true;scene.add(m)}
+{ // Brins d'herbe
+  const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute([-.07,0,0,.07,0,0,.09,.55,.05, .05,0,.03,.17,0,.03,.3,.38,.1, -.17,0,0,-.06,0,0,-.24,.42,-.05],3));b.setAttribute('normal',new T.Float32BufferAttribute(Array(9).fill([0,1,0]).flat(),3));
+  const n=2600,g=new T.InstancedMesh(b,toon(0xffffff,{side:T.DoubleSide}),n),c=new T.Color();
+  for(let i=0;i<n;i++){const a=R()*2*PI,r=(R()**.5)*(RAYON+8),x=cos(a)*r,z=sin(a)*r;g.setMatrixAt(i,mat(x,0,z,0,entre(-.7,.7),0,hypot(x,z-3.500)<3?0:entre(.6,1.35)));g.setColorAt(i,c.set(choix(['#87a03c','#5b7f31','#a9b349','#476b2c'])))}
+  g.frustumCulled=false; scene.add(g)}
+// Graines de pissenlit le jour, lucioles la nuit
+const NG=130,graines=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(Float32Array.from({length:NG*3},(_,i)=>i%3==1?entre(.3,5):entre(-13,13)),3)),new T.PointsMaterial({size:.11,color:0xfff6cf,transparent:true,opacity:.85})); graines.frustumCulled=false; scene.add(graines);
+
+/* ---------- Personnages ---------- */
+const boule=(r,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=pose(new T.SphereGeometry(r,14,10),m,x,y,z);o.scale.set(sx,sy,sz);return o};
+const M={mulot:toon(0xe0a050),creme:toon(0xf8e2b4),rose:toon(0xefa593),noir:toon(0x1d1a18),rouge:toon(0xc9302c),gland:toon(0x7d5029),mure:toon(0x5f4dc4),blanc:toon(0xffffff),renard:toon(0xdc5a2a),ombre:toon(0xb8441a),lait:toon(0xf7f1e4),vert:toon(0x7da23c)};
+const grappe=()=>{const g=new T.Group();for(const [x,y,z] of [[0,0,.12],[.12,.02,-.06],[-.12,.02,-.06],[0,.15,0],[0,-.1,0]])g.add(boule(.13,M.mure,x,y,z));return g};
+function creerMulot(){
+  const g=new T.Group(),c=new T.Group();g.add(c);
+  c.add(boule(.3,M.mulot,0,.42,0,1,1.15,.95),boule(.22,M.creme,0,.4,.13,1,1.2,.85));
+  const t=new T.Group();t.position.set(0,.88,.05);c.add(t);
+  t.add(boule(.3,M.mulot,0,0,0,1.05,.92,1),boule(.13,M.creme,0,-.07,.27,1.1,.85,1.2),boule(.05,M.rose,0,-.03,.43));
+  for(const s of[-1,1])t.add(boule(.2,M.mulot,s*.31,.22,-.04,1,1,.35),boule(.13,M.rose,s*.31,.22,.02,1,1,.3),boule(.048,M.noir,s*.13,.05,.26));
+  const ch=pose(new T.SphereGeometry(.27,14,6,0,7,0,PI/2),M.gland,0,.15,0);ch.scale.y=.85;t.add(ch,pose(new T.CylinderGeometry(.025,.035,.15,5),M.gland,0,.44,0));
+  const ec=pose(new T.TorusGeometry(.22,.075,6,16),M.rouge,0,.67,.02);ec.rotation.x=PI/2;const pan=pose(new T.BoxGeometry(.14,.34,.05),M.rouge,.12,.52,-.25);pan.rotation.set(-.5,0,.3);c.add(ec,pan);
+  const q=pose(new T.TubeGeometry(new T.CatmullRomCurve3([V(0,.25,-.25),V(0,.12,-.6),V(.15,.25,-.9),V(.1,.5,-1)]),14,.035,5),M.rose);c.add(q);
+  const pieds=[-1,1].map(s=>{const p=boule(.11,M.rose,s*.15,.09,.05,1,.7,1.5);g.add(p);return p}), bras=[-1,1].map(s=>{const p=boule(.085,M.mulot,s*.29,.5,.08,1,1.8,1);c.add(p);return p});
+  const sac=new T.Group();sac.position.set(0,.55,-.32);c.add(sac);
+  return{g,c,t,q,pieds,bras,sac}}
+function creerRenard(){
+  const g=new T.Group(),c=new T.Group();g.add(c);c.position.y=1.65;
+  const pc=[];const corps=new T.SphereGeometry(1,14,10);pc.push([corps,'#dc5a2a',mat(0,0,-.1,0,0,0,.56,.62,1.45)],[new T.SphereGeometry(1,12,8),'#f7f1e4',mat(0,-.14,.75,0,0,0,.45,.55,.65)],[new T.SphereGeometry(1,12,8),'#dc5a2a',mat(0,.35,1.150,-.6,0,0,.4,.42,.7)]);
+  for(let i=0;i<26;i++){const a=entre(-1.300,1.300),z=entre(-1.100,1);pc.push([new T.ConeGeometry(.09,.36,4),choix(['#ef7c40','#b8441a','#dc5a2a']),mat(sin(a)*.53,cos(a)*.58,z*.95,-1.9,0,0)])}
+  for(let i=0;i<9;i++)pc.push([new T.ConeGeometry(.12,.5,4),'#f7f1e4',mat(entre(-.3,.3),entre(-.55,.1),entre(1.100,1.350),2.700,0,entre(-.3,.3))]);
+  c.add(pose(fusion(pc.map(p=>peindre(...p))),peintToon()));
+  const t=new T.Group();t.position.set(0,.75,1.550);c.add(t);
+  t.add(boule(.46,M.renard,0,0,0,1.05,.9,1));
+  const mus=pose(new T.CylinderGeometry(.12,.37,1.050,9),M.renard,0,-.06,.72);mus.rotation.x=PI/2;t.add(mus,boule(.13,M.noir,0,0,1.270));
+  const ma=new T.Group();ma.position.set(0,-.17,.15);const mb=pose(new T.CylinderGeometry(.09,.32,1,8),M.lait,0,-.06,.5);mb.rotation.x=PI/2;mb.scale.z=.6;const la=boule(.17,M.rose,0,.05,.5,.9,.3,2.400);ma.add(mb,la);t.add(ma);
+  for(const s of[-1,1]){t.add(boule(.33,M.lait,s*.24,-.13,.1,.9,.8,1));
+    const o=new T.Group();o.position.set(s*.29,.34,-.1);o.rotation.set(-.15,0,-s*.25);const o1=pose(new T.ConeGeometry(.2,.62,5),M.renard,0,.25,0),o2=pose(new T.ConeGeometry(.105,.33,5),M.noir,0,.42,0);o2.scale.setScalar(1.120);o.add(o1,o2);t.add(o);
+    t.add(boule(.19,M.blanc,s*.25,.2,.32));const p=pose(new T.CapsuleGeometry(.05,.08,3,6),M.noir,s*.28,.2,.5);t.add(p);
+    const sour=pose(new T.BoxGeometry(.32,.06,.12),M.ombre,s*.26,.4,.38);sour.rotation.z=s*.3;t.add(sour);
+    for(let k=0;k<4;k++){const d=pose(new T.ConeGeometry(.03,.13,4),M.blanc,s*(.24-k*.035),-.27,.5+k*.2);d.rotation.x=PI;t.add(d)}}
+  const pattes=[[-.3,.75],[.3,.75],[-.3,-.95],[.3,-.95]].map(([x,z])=>{const p=new T.Group();p.position.set(x,-.2,z);const h=pose(new T.CylinderGeometry(.2,.11,.75,7),M.renard,0,-.32,0),b=pose(new T.CylinderGeometry(.11,.08,.8,7),M.noir,0,-1,0);p.add(h,b,boule(.13,M.noir,0,-1.370,.07,1,.6,1.500));c.add(p);return p});
+  const q=new T.Group();q.position.set(0,.15,-1.350);const q1=boule(.34,M.renard,0,0,-.65,1,1,2.400),q2=boule(.27,M.lait,0,0,-1.450,1,1,1.700);q.add(q1,q2);c.add(q);
+  return{g,c,t,ma,pattes,q}}
+function poserRenard(f,mode,ph,k=1){ // mode : marche, guet, saut (k = 0→1), pioche
+  f.g.rotation.x=0;f.c.position.y=1.65;f.c.rotation.x=0;f.ma.rotation.x=.04;f.t.rotation.x=.1;f.q.rotation.x=.25;f.q.rotation.y=sin(ph*.5)*.25;
+  const d=[0,PI,PI*.9,-.1];
+  if(mode==='saut'){f.c.rotation.x=-.45+k*1.15;f.pattes.forEach((p,i)=>p.rotation.x=i<2?-.9+k*.5:.9);f.ma.rotation.x=.55;f.q.rotation.x=-.2}
+  else if(mode==='pioche'){f.c.rotation.x=1.150;f.c.position.y=2.150;f.t.rotation.x=.25;f.pattes.forEach((p,i)=>p.rotation.x=(i<2?-.9:.75)+sin(ph*1.5+i)*.12);f.q.rotation.x=.5}
+  else{f.pattes.forEach((p,i)=>p.rotation.x=sin(ph+d[i])*.55*k);f.c.position.y+=abs(sin(ph))*.07*k;if(mode==='guet'){f.c.position.y-=.12;f.t.position.y=.45;f.t.rotation.x=.2;return}}
+  f.t.position.y=.75}
+const pepin=creerMulot(),renard=creerRenard();scene.add(pepin.g,renard.g);
+const CHAMP=9.500,OUV=.82;
+const cone=new T.Mesh(new T.CircleGeometry(1,28,PI/2-OUV,OUV*2).rotateX(PI/2),new T.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide}));cone.position.y=.06;scene.add(cone);
+const mures=[];
+for(let i=0;i<9;i++){const sect=i/9*2*PI+.4;let x,z,n=0;do{const a=sect+entre(-.3,.3),r=[9,15,22][i%3]+entre(-1.5,2.500);x=cos(a)*r;z=sin(a)*r}while(!libre(x,z,.8)&&n++<200);
+  const g=grappe();g.scale.setScalar(1.750);const f=pose(feuille3(.5,.16,.12,.05,'#9cc04a','#6f9636'),peintToon(),0,.2,0);const f2=f.clone();f2.rotation.y=2.500;g.add(f,f2);g.position.set(x,.5,z);
+  const halo=new T.Mesh(new T.RingGeometry(.62,.76,26).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xfdf6df,transparent:true,opacity:.75,depthWrite:false}));halo.position.set(x,.07,z);
+  scene.add(g,halo);mures.push({i,g,halo,x,z,etat:0})} // 0 au sol, 1 portée, 2 rentrée
+const pierre=pose(new T.DodecahedronGeometry(.16),toon(0xb9bfae));pierre.visible=false;scene.add(pierre);
+
+/* ---------- Planche en trois cases ---------- */
+const papier=new T.Scene();papier.background=new T.Color(0xffffff);papier.add(new T.HemisphereLight(0xffffff,0xb9c39a,2.200));{const l=new T.DirectionalLight(0xffffff,2.300);l.position.set(3,8,8);papier.add(l)}
+const pr=creerRenard(),pm=creerMulot(),camP=new T.OrthographicCamera(-5,5,3,-3,.1,60);camP.position.set(0,2.200,20);pr.g.rotation.y=PI/2;pm.g.rotation.y=PI/2;papier.add(pr.g,pm.g);
+{const l=[peindre(new T.SphereGeometry(1,24,6),'#55793a',mat(0,-.2,0,0,0,0,4.700,.26,1.200))];for(let i=0;i<120;i++){const x=entre(-4.600,4.600);l.push(peindre(new T.ConeGeometry(.05,entre(.3,.7),3),choix(['#7f9d38','#42692d','#5e7f2e']),mat(x,.1,entre(-.5,.9),0,0,entre(-.4,.4))))}papier.add(new T.Mesh(fusion(l),peintToon()))}
+
+/* ---------- Son ---------- */
+let ac,muet=false;
+const note=(f,d=.15,type='triangle',v=.12,f2=f,q=0)=>{if(!ac||muet)return;const t=ac.currentTime+q,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
+const froisse=(v=.05,d=.09,f=1800)=>{if(!ac||muet)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=ac.createBufferSource(),p=ac.createBiquadFilter(),g=ac.createGain();p.type='bandpass';p.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(p).connect(g).connect(ac.destination);s.start()};
+$('son').onclick=()=>{muet=!muet;$('ondes').setAttribute('d',muet?'M17 9l5 6M22 9l-5 6':'M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11');$('son').setAttribute('aria-label',muet?'Remettre le son':'Couper le son')};
+
+/* ---------- État ---------- */
+let mode='titre',temps=0,prises=0,cailloux=3,recharge=0,nuit=0,tPlanche=0,cache=null,pas=0,secousse=0,coeur=0,vol=null;
+const P={x:0,z:5.400,a:0,v:0,ph:0},F={x:0,z:-16,a:0,ph:0,etat:'ronde',but:null,t:0,soupcon:0,vu:null,saut:null};
+const manette={x:0,y:0,id:null,ox:0,oy:0},touches=new Set();
+let tRecit;const dire=(t,d=4500)=>{$('recit').textContent=t;$('recit').style.opacity=1;clearTimeout(tRecit);tRecit=setTimeout(()=>$('recit').style.opacity=0,d)};
+const dits=new Set(),direUneFois=(k,t)=>{if(!dits.has(k)){dits.add(k);dire(t)}};
+const pops=[],pop=(t,o,h=1.500)=>{const e=document.createElement('div');e.className='pop';e.textContent=t;$('pops').append(e);pops.push({e,o,h,t:0})};
+const rentrees=()=>mures.filter(m=>m.etat===2).length,portees=()=>mures.filter(m=>m.etat===1).length;
+const majHud=()=>{const n=portees();$('rentrees').textContent=rentrees();$('portees').textContent=n?`+ ${n} en poche`:'';
+  pepin.sac.clear();for(let i=0;i<min(n,6);i++){const g=grappe();g.scale.setScalar(.8);g.position.set((i%2-.5)*.24,(i/2|0)*.22,-.05);pepin.sac.add(g)}
+  for(const m of mures)m.g.visible=m.halo.visible=m.etat===0;$('caillou').disabled=!cailloux;$('caillou').lastChild.textContent=`× ${cailloux}`};
+const auTerrier=()=>{Object.assign(P,{x:0,z:5.400,a:0,v:0});let x,z;do{const a=Math.random()*2*PI;x=cos(a)*18;z=sin(a)*18}while(z>8);Object.assign(F,{x,z,etat:'ronde',but:null,soupcon:0,saut:null,vu:null});cailloux=3;vol=null;pierre.visible=false;lacher();touches.clear()};
+const lacher=()=>{manette.id=null;manette.x=manette.y=0;$('manche').hidden=true};
+const commencer=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  if(mode==='fin'||rentrees()===9){for(const m of mures)m.etat=0;temps=prises=0;dits.clear()}
+  auTerrier();majHud();$('titre').hidden=true;$('hud').hidden=false;mode='jeu';camPos=null;dire('Pépin a promis neuf mûres pour le souper. Glisse ton doigt pour le guider.',6000);note(392,.2);note(523,.3,'triangle',.12,523,.15)};
+$('jouer').onclick=commencer;
+$('encore').onclick=()=>{$('planche').hidden=true;$('hud').hidden=false;auTerrier();majHud();mode='jeu';camPos=null;dire('Ouf ! Pépin s’est faufilé jusqu’au terrier. Ses mûres sont retombées en forêt.')};
+const attraper=()=>{prises++;for(const m of mures)if(m.etat===1)m.etat=0;mode='planche';tPlanche=0;lacher();$('hud').hidden=true;$('planche').hidden=false;$('encore').hidden=true;$('chute').style.opacity=0;$('chute').textContent=choix(['…et HOP ! Il ne resta que le bout d’une queue.','…et PLOUF ! La tête la première dans l’herbe.','…et CLAC ! Raté de justesse. Enfin, presque.']);note(300,.5,'sawtooth',.07,70)};
+const gagner=()=>{mode='fin';lacher();let rec=null;try{rec=+localStorage.pepinRecord||null;if(!rec||temps<rec)localStorage.pepinRecord=temps}catch{}
+  const f=s=>`${s/60|0} min ${String(s%60|0).padStart(2,'0')} s`;$('gt').textContent='Bonne nuit, Pépin';$('gp').textContent=`Neuf mûres au chaud en ${f(temps)}, ${prises?`malgré ${prises} bond${prises>1?'s':''} du renard`:'sans un seul bond du renard'}.${rec&&rec<temps?` Ton record : ${f(rec)}.`:rec?' Nouveau record !':''}`;$('jouer').textContent='Rejouer';$('hud').hidden=true;$('titre').hidden=false;[523,659,784,1046].forEach((n,i)=>note(n,.35,'triangle',.12,n,i*.14))};
+
+/* ---------- Commandes ---------- */
+const vue=$('vue');
+vue.addEventListener('pointerdown',e=>{if(mode!=='jeu'||manette.id!==null)return;manette.id=e.pointerId;manette.ox=e.clientX;manette.oy=e.clientY;try{vue.setPointerCapture(e.pointerId)}catch{}const s=$('manche');s.hidden=false;s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.firstChild.style.transform=''});
+vue.addEventListener('pointermove',e=>{if(e.pointerId!==manette.id)return;let x=(e.clientX-manette.ox)/50,y=(e.clientY-manette.oy)/50;const l=hypot(x,y);if(l>1){x/=l;y/=l}manette.x=x;manette.y=y;$('manche').firstChild.style.transform=`translate(${x*40}px,${y*40}px)`});
+for(const t of['pointerup','pointercancel','lostpointercapture'])vue.addEventListener(t,e=>{if(e.pointerId===manette.id)lacher()});
+for(const t of['touchmove','gesturestart'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+const lancer=()=>{if(mode!=='jeu'||!cailloux||vol)return;cailloux--;recharge=0;const d=8;vol={t:0,x0:P.x,z0:P.z,x:P.x+sin(P.a)*d,z:P.z+cos(P.a)*d};pierre.visible=true;majHud();note(500,.15,'sine',.08,900)};
+$('caillou').addEventListener('pointerdown',e=>{e.preventDefault();lancer()});$('caillou').addEventListener('click',e=>{if(e.detail===0)lancer()});
+addEventListener('keydown',e=>{if(mode!=='jeu')return;if(/^Arrow/.test(e.key))e.preventDefault();touches.add(e.key);if(e.key===' '&&document.activeElement!==$('caillou')){e.preventDefault();if(!e.repeat)lancer()}});addEventListener('keyup',e=>touches.delete(e.key));addEventListener('blur',()=>{touches.clear();lacher()});
+
+/* ---------- Règles ---------- */
+const pousser=(o,r)=>{for(const b of obstacles){const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz)||.01,m=b.r+r;if(d<m){const k=(m-d)/d;o.x+=dx*k-dz/d*.02;o.z+=dz*k+dx/d*.02}}const d=hypot(o.x,o.z);if(d>RAYON){o.x*=RAYON/d;o.z*=RAYON/d}};
+const ligneLibre=(a,b)=>obstacles.every(o=>{if(o.r<.95)return true;const dx=b.x-a.x,dz=b.z-a.z,t=borne(((o.x-a.x)*dx+(o.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(a.x+dx*t-o.x,a.z+dz*t-o.z)>o.r*.85});
+const versBut=(b,v,dt)=>{const c=atan2(b.x-F.x,b.z-F.z);F.a+=borne(ecartAngle(c,F.a),-3.400*dt,3.400*dt);const k=max(.15,cos(ecartAngle(c,F.a)));F.x+=sin(F.a)*v*k*dt;F.z+=cos(F.a)*v*k*dt;F.ph+=v*dt*1.900;return hypot(b.x-F.x,b.z-F.z)};
+function jouer(dt){
+  temps+=dt;recharge+=dt;if(recharge>14&&cailloux<3){cailloux++;recharge=0;majHud()}
+  // Pépin
+  let x=manette.x,y=manette.y;const t=(...k)=>k.some(q=>touches.has(q))?1:0;
+  if(touches.size){x=t('ArrowRight','d')-t('ArrowLeft','a','q');y=t('ArrowDown','s')-t('ArrowUp','w','z');const l=hypot(x,y);if(l>1){x/=l;y/=l}if(touches.has('Shift')){x*=.5;y*=.5}}
+  const f=hypot(x,y),vm=f<.12?0:f*4.700;P.v+=(vm-P.v)*min(1,dt*10);
+  if(vm){P.a+=ecartAngle(atan2(x,y),P.a)*min(1,dt*12);P.x+=x*4.700*dt;P.z+=y*4.700*dt}
+  pousser(P,.32);P.ph+=P.v*dt*3.200;pas+=P.v*dt;if(pas>1.100){pas=0;froisse(P.v>2.800?.05:.015)}
+  const avant=cache;cache=buissons.find(b=>hypot(b.x-P.x,b.z-P.z)<b.r)||null;
+  if(cache&&!avant){froisse(.09,.2,900);direUneFois('cache','Sous les feuilles, le renard ne voit plus Pépin.')}
+  for(const m of mures)if(m.etat===0&&hypot(m.x-P.x,m.z-P.z)<.95){m.etat=1;majHud();pop('Miam !',{x:P.x,z:P.z});note(660,.1);note(880,.18,'triangle',.12,880,.08);direUneFois('mure','Une mûre ! Rapporte-la au terrier : la flèche jaune montre le chemin.')}
+  if(hypot(P.x,P.z-4.600)<1.700&&portees()){for(const m of mures)if(m.etat===1)m.etat=2;majHud();[523,659,784].forEach((n,i)=>note(n,.2,'triangle',.1,n,i*.09));if(rentrees()===9)return gagner();dire(rentrees()>=5?'Bien au chaud. Mais la nuit tombe, et le renard se rapproche…':'Bien au chaud ! Encore quelques-unes.')}
+  // Caillou
+  if(vol){vol.t+=dt/.65;const k=min(1,vol.t);pierre.position.set(vol.x0+(vol.x-vol.x0)*k,.6+sin(k*PI)*2.600-.5*k,vol.z0+(vol.z-vol.z0)*k);if(k===1){pop('Toc !',{x:vol.x,z:vol.z},.8);note(210,.1,'square',.06,120);if(hypot(vol.x-F.x,vol.z-F.z)<15&&F.etat!=='chasse'&&F.etat!=='saut'){F.etat='enquete';F.but={x:vol.x,z:vol.z};F.t=0;F.soupcon=min(F.soupcon,.35);direUneFois('toc','Le renard dresse l’oreille et part voir le bruit.')}vol=null;setTimeout(()=>{if(!vol)pierre.visible=false},700)}}
+  // Renard
+  const n=rentrees()/9,d=hypot(P.x-F.x,P.z-F.z),abri=hypot(P.x,P.z-4)<2.600,ang=abs(ecartAngle(atan2(P.x-F.x,P.z-F.z),F.a));
+  const voit=!cache&&!abri&&d<CHAMP&&(ang<OUV||d<1.700)&&ligneLibre(F,P),entend=!cache&&!abri&&P.v>3.200&&d<5.500;
+  if(F.etat==='ronde'||F.etat==='enquete'){
+    F.soupcon=borne(F.soupcon+(voit?dt*(.5+1.500*(1-d/CHAMP)+n*.4)*(P.v<2.400?.6:1):entend?dt*.4:-dt*.28),0,1);
+    if((voit||entend)&&F.soupcon>.4){if(F.etat==='ronde'){pop('?',F,3.600);note(330,.2,'sine',.1,440);direUneFois('vu','Le renard a remarqué quelque chose. Vite, sous les feuilles !')}F.etat='enquete';F.but={x:P.x,z:P.z};F.t=0}
+    if(F.soupcon>=1){F.etat='chasse';F.t=0;F.vu={x:P.x,z:P.z};pop('!',F,3.600);secousse=.25;note(180,.4,'sawtooth',.08,420)}
+  }
+  if(F.etat==='ronde'){if(!F.but){for(let i=0;i<40;i++){const pres=Math.random()<.35+n*.35,a=Math.random()*2*PI,r=pres?5+Math.random()*5:8+Math.random()*17,q={x:(pres?P.x:0)+cos(a)*r,z:(pres?P.z:0)+sin(a)*r};if(hypot(q.x,q.z)<RAYON-1&&hypot(q.x,q.z-3)>8&&obstacles.every(o=>hypot(o.x-q.x,o.z-q.z)>o.r+1)){F.but=q;break}}F.t=0}
+    if(F.but){F.t+=dt;if(versBut(F.but,2+n*.9,dt)<1||F.t>14){F.etat='guet';F.t=0}}}
+  else if(F.etat==='guet'){F.t+=dt;F.a+=sin(F.t*2.200)*dt*1.100;if(voit)F.etat='ronde';else if(F.t>1.800){F.but=null;F.etat='ronde'}}
+  else if(F.etat==='enquete'){F.t+=dt;if(versBut(F.but,2.900+n*.7,dt)<1.300||F.t>7){F.etat='guet';F.t=0}}
+  else if(F.etat==='chasse'){F.soupcon=1;const flaire=cache&&d<2.200;if(voit||flaire||(d<5&&!cache&&!abri)){F.vu={x:P.x,z:P.z};F.t=0}else F.t+=dt;
+    const r=versBut(F.vu,5.200+n*.6,dt);if(F.t===0&&d<3.700&&ang<.6){F.etat='saut';F.saut={t:0,x0:F.x,z0:F.z,x:P.x+sin(P.a)*P.v*.2,z:P.z+cos(P.a)*P.v*.2};note(260,.35,'sawtooth',.05,520)}
+    else if(F.t>0&&(r<1.200||F.t>3)){F.etat='guet';F.t=-1;F.soupcon=.3;dire('Le renard a perdu la trace. Ne bouge plus…')}}
+  else if(F.etat==='saut'){const s=F.saut;s.t+=dt/.55;const k=min(1,s.t),l=hypot(s.x-s.x0,s.z-s.z0)||1,m=(l-1.700)/l;F.x=s.x0+(s.x-s.x0)*m*k;F.z=s.z0+(s.z-s.z0)*m*k;F.a=atan2(s.x-s.x0,s.z-s.z0);
+    if(k===1){froisse(.2,.25,500);secousse=.3;if(!abri&&hypot(s.x-P.x,s.z-P.z)<1.100)return attraper();pop('Raté !',{x:s.x,z:s.z},2);F.etat='sonne';F.t=0}}
+  else if(F.etat==='sonne'){F.t+=dt;if(F.t>1.150){F.etat='chasse';F.t=.01;F.vu={x:P.x,z:P.z}}}
+  pousser(F,.6);const dm=hypot(F.x,F.z-3);if(dm<5.200){F.x*=1;const k=5.200/(dm||1);F.x=F.x*k;F.z=3+(F.z-3)*k;if(F.etat==='ronde'||F.etat==='enquete'){F.but=null;F.etat='guet';F.t=0}}
+  if(F.soupcon>.4||d<7){coeur+=dt*(F.etat==='chasse'?2.600:1.300);if(coeur>1){coeur=0;note(70,.12,'sine',.2,45);note(62,.12,'sine',.14,42,.16)}}
+}
+
+/* ---------- Image ---------- */
+const jourC={f:new T.Color('#a9ad58'),s:new T.Color('#ffe0a0'),h:new T.Color('#fff6d8')},nuitC={f:new T.Color('#143c30'),s:new T.Color('#8fd0c4'),h:new T.Color('#8fc7b0')};
+let camPos=null,L=1,H=1;const vise=V(),pr3=V();
+const taille=()=>{L=innerWidth;H=innerHeight;rendu.setSize(L,H,false);cam.aspect=L/H;cam.fov=L<H?62:46;cam.updateProjectionMatrix()};addEventListener('resize',taille);taille();
+const ecran=(x,y,z)=>{pr3.set(x,y,z).project(cam);return{x:(pr3.x+1)*L/2,y:(1-pr3.y)*H/2,ok:pr3.z<1&&abs(pr3.x)<.94&&abs(pr3.y)<.94}};
+const fleche=(el,x,z,montrer)=>{const p=ecran(x,.8,z);if(p.ok||!montrer){el.style.opacity=0;return}const a=atan2(z-P.z,x-P.x),rx=L/2-32,ry=H/2-120,k=min(rx/max(.001,abs(cos(a))),ry/max(.001,abs(sin(a))));el.style.opacity=1;el.style.transform=`translate(${L/2+cos(a)*k}px,${H/2+sin(a)*k}px) rotate(${a}rad)`;return a};
+function dessiner(dt,t){
+  nuit+=(rentrees()/9-nuit)*min(1,dt*.8);const c=scene.fog.color.lerpColors(jourC.f,nuitC.f,nuit);scene.background.copy(c);soleil.color.lerpColors(jourC.s,nuitC.s,nuit);ciel.color.lerpColors(jourC.h,nuitC.h,nuit);soleil.intensity=2.700-nuit*1.200;ciel.intensity=1.700-nuit*.7;graines.material.color.set(nuit>.5?0xf6ff8a:0xfff6cf);
+  const v=borne(P.v/4.700,0,1);pepin.g.position.set(P.x,0,P.z);pepin.g.rotation.y=P.a;pepin.c.position.y=abs(sin(P.ph))*.13*v;pepin.c.rotation.x=v*.22;pepin.c.rotation.z=sin(P.ph)*.06*v;pepin.c.scale.y=1+sin(t*3)*.015-(cache&&v<.1?.15:0);pepin.q.rotation.y=sin(t*4)*.2;pepin.pieds.forEach((p,i)=>{p.position.z=.05+sin(P.ph+i*PI)*.2*v;p.position.y=.09+max(0,cos(P.ph+i*PI))*.12*v});pepin.bras.forEach((p,i)=>p.rotation.x=-sin(P.ph+i*PI)*.7*v);
+  renard.g.position.set(F.x,0,F.z);renard.g.rotation.y=F.a;renard.g.scale.setScalar(.92);
+  if(F.etat==='saut'){const k=min(1,F.saut.t);poserRenard(renard,'saut',t,k);renard.g.position.y=sin(k*PI)*1.900}else if(F.etat==='sonne')poserRenard(renard,'pioche',t*5);else poserRenard(renard,F.etat==='enquete'?'guet':'marche',F.ph,F.etat==='guet'?0:F.etat==='chasse'?1.300:.8);
+  if(F.etat==='guet')renard.t.rotation.y=sin(t*2.500)*.5;else renard.t.rotation.y=0;
+  cone.visible=F.etat!=='saut'&&F.etat!=='sonne';cone.position.set(F.x,.06,F.z);cone.rotation.y=F.a;cone.scale.setScalar(CHAMP);cone.material.color.set(F.etat==='chasse'?0xff4a1f:F.soupcon>.4?0xff9a3d:0xffe08a);cone.material.opacity=.3+F.soupcon*.15;
+  for(const m of mures)if(m.etat===0){m.g.position.y=.55+sin(t*2.200+m.i)*.09;m.g.rotation.y=t*.8+m.i;m.halo.scale.setScalar(1+sin(t*2.200+m.i)*.07)}
+  for(const b of buissons){const o=b.m.material;o.opacity+=((b===cache?.42:1)-o.opacity)*min(1,dt*9);if(b===cache&&!calme)b.m.rotation.z=sin(t*14)*.02*v}
+  const g=graines.geometry.attributes.position;for(let i=0;i<NG;i++){let x=g.getX(i)+dt*.35,y=g.getY(i)+sin(t+i)*dt*.2,z=g.getZ(i)+cos(t*.7+i)*dt*.25;x=P.x+((x-P.x+13)%26+26)%26-13;z=P.z+((z-P.z+13)%26+26)%26-13;g.setXYZ(i,x,y,z)}g.needsUpdate=true;
+  // Caméra
+  const paysage=L>H,cx=P.x+sin(P.a)*P.v*.22,cz=P.z+cos(P.a)*P.v*.22;if(!camPos)camPos=V(cx,0,cz);camPos.x+=(cx-camPos.x)*min(1,dt*4);camPos.z+=(cz-camPos.z)*min(1,dt*4);
+  secousse=max(0,secousse-dt);const s=calme?0:secousse*.5;cam.position.set(camPos.x+(Math.random()-.5)*s,paysage?10:11.500,camPos.z+(paysage?10.500:9.800));cam.lookAt(vise.set(camPos.x,.8,camPos.z-.6));cam.updateMatrixWorld();
+  soleil.target.position.set(camPos.x,0,camPos.z-2);soleil.position.set(camPos.x-12,20,camPos.z+4);
+  for(const a of fondus){const dz=a.z-P.z,o=a.m.material,de=dz>-.5&&dz<13&&abs(a.x-P.x)<a.r+1.900;o.opacity+=((de?.16:1)-o.opacity)*min(1,dt*8);o.depthWrite=o.opacity>.6}
+  rendu.setScissorTest(false);rendu.setViewport(0,0,L,H);rendu.render(scene,cam);
+  if(mode!=='jeu')return;
+  fleche($('versmaison'),0,4.600,portees()>0||rentrees()>0);const a=fleche($('versrenard'),F.x,F.z,hypot(F.x-P.x,F.z-P.z)<16);if(a!==undefined)$('tete').setAttribute('transform',`rotate(${-a*57.300})`);
+  $('paupiere').setAttribute('y',-8-26*borne(F.soupcon*1.200,0,1));$('iris').setAttribute('x',34+borne((P.x-F.x)*.8,-8,8));
+  for(let i=pops.length;i--;){const p=pops[i];p.t+=dt;const q=ecran(p.o.x,p.h+p.t*.7,p.o.z),k=min(1,p.t*7);p.e.style.transform=`translate(${q.x}px,${q.y}px) translate(-50%,-100%) rotate(-7deg) scale(${k*(1+max(0,.25-p.t))})`;p.e.style.opacity=p.t>.9?1-(p.t-.9)*3:1;if(p.t>1.250){p.e.remove();pops.splice(i,1)}}
+}
+function dessinerPlanche(dt,t){tPlanche+=dt;rendu.setScissorTest(false);rendu.setViewport(0,0,L,H);rendu.setClearColor(0xffffff,1);rendu.clear();rendu.setScissorTest(true);
+  const h=H*.22,w=min(L,h*2.300),z=5;camP.left=-z;camP.right=z;camP.top=z*h/w;camP.bottom=-z*h/w;camP.updateProjectionMatrix();
+  for(let i=0;i<3;i++){if(tPlanche<i*.85+.1)continue;const x=(L-w)/2,yy=H*(1-.1-.22*(i+1));rendu.setViewport(x,yy,w,h);rendu.setScissor(x,yy,w,h);pm.g.visible=i<2;pm.g.position.set(2.900,0,.4);pm.g.scale.setScalar(1.100);pm.c.position.y=i?.12+abs(sin(t*12))*.08:0;pm.t.rotation.y=i?-2.300:0;
+    const q=calme?0:sin(t*2)*.1;if(i===0){pr.g.position.set(-2+q,0,0);poserRenard(pr,'guet',t*3,.7)}else if(i===1){pr.g.position.set(-.9,.75+q,0);poserRenard(pr,'saut',t,.45)}else{pr.g.position.set(.5,0,0);poserRenard(pr,'pioche',t*4)}
+    pr.g.scale.setScalar(.9);rendu.render(papier,camP)}
+  if(tPlanche>1.900)$('chute').style.opacity=1;if(tPlanche>2.300)$('encore').hidden=false}
+let av=0;
+const boucle=ms=>{requestAnimationFrame(boucle);const dt=min(.05,(ms-av)/1000||0),t=ms/1000;av=ms;
+  if(mode==='jeu')jouer(dt);if(mode==='jeu')dessiner(dt,t);else if(mode==='planche')dessinerPlanche(dt,t)};
+// Reprise après une mise à jour de la page
+const h=window.claude?.hot,debut=d=>{if(d?.m)d.m.forEach((e,i)=>mures[i].etat=e===2?2:0);temps=d?.t||0;prises=d?.p||0;majHud();dessiner(.01,0);requestAnimationFrame(boucle)};
+h?.snapshot?.(()=>({m:mures.map(m=>m.etat),t:temps,p:prises}));h?.ready?h.ready(debut):debut(h?.data);
+window.jeu={P,F,mures,buissons,attraper,majHud,avancer:(n,dt=.03)=>{for(let i=0;i<n&&mode==='jeu';i++)jouer(dt)},etat:()=>({mode,portees:portees(),rentrees:rentrees(),cache:!!cache,prises}),infos:()=>rendu.info.render};
+}
+}
+</script>
+</body>
+</html>
