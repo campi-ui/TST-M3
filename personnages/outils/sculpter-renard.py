@@ -55,7 +55,9 @@ V=V+((V-piv)*np.array([.10,.10,.12]))*tete[:,None]
 x,y,z=V.T.copy()
 j=np.exp(-((z-46)/8)**2-((y-59)/6)**2)*tete;V[:,0]+=np.sign(x)*S(1,6,abs(x))*j*2.4
 m=S(58,74,z)*tete;V[:,2]+=np.maximum(z-58,0)*.62*tete;V[:,0]*=1-.34*m;V[:,1]+=m*((54.5-y)*.26-1.0)                       # museau long et fin
-o=S(69,74,y)*tete*(abs(x)>2);V[:,1]+=o*np.maximum(y-69,0)*.75;V[:,2]-=o*np.maximum(y-69,0)*.22;V[:,0]+=o*np.sign(x)*.8        # grandes oreilles
+o=S(68,71,y)*tete*(abs(x)>2);V[:,1]=np.where(o>0,np.minimum(V[:,1],69.5+(V[:,1]-69.5)*.10*o+(V[:,1]-69.5)*(1-o)),V[:,1])     # oreilles d'origine rabotées : refaites dans renard.js
+cr=tete*S(62,69,V[:,1])*S(5,11,abs(V[:,0]));V[:,1]-=cr*3.6;V[:,0]*=1-.13*cr                                            # crâne arrondi
+zz=V[:,2].copy();ma=S(53.6,52.6,V[:,1])*tete*S(55,61,zz);V[:,0]*=1-.20*ma;V[:,1]-=ma*1.0;V[:,2]-=ma*S(62,77,zz)*4.2                 # mâchoire en retrait sous la lèvre
 tr=(1-tete)*(1-queue)*S(24,36,y)
 V[:,0]*=1+.20*tr;V[:,1]+=tr*S(50,64,y)*(2.2+3.0*np.exp(-((z-24)/13)**2)+1.6*np.exp(-((z+30)/12)**2))-tr*S(48,34,y)*1.6  # corps massif, garrot
 j=np.exp(-((z-33)/9)**2-((y-46)/10)**2)*(1-tete);V[:,2]+=j*4;V[:,1]-=j*2.5;V[:,0]*=1+.18*j

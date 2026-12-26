@@ -37,7 +37,7 @@ for(const t of['pointerup','pointercancel'])vue.addEventListener(t,e=>{pt.delete
 vue.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.22,Math.min(1.5,z*Math.exp(e.deltaY*.001)))},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());
 for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>{R.allure=b.dataset.a;for(const q of document.querySelectorAll('[data-a]'))q.setAttribute('aria-pressed',q===b)};
 const j=document.getElementById('joie');let joie=0;j.onclick=()=>{joie=1-joie;j.setAttribute('aria-pressed',!!joie);R.E.joie.value=joie};
-let av=0;const cible=new T.Vector3();const image=()=>{const po=cam.aspect<1,D=(po?350/cam.aspect:390)*z,k=Math.min(1,Math.max(0,(1-z)/.6));cible.set(0,38+k*16,-6+k*44);cam.position.set(cible.x+Math.sin(a)*Math.cos(h)*D,cible.y+Math.sin(h)*D,cible.z+Math.cos(a)*Math.cos(h)*D);cam.position.y=Math.max(3,cam.position.y);cam.lookAt(cible);r.render(s,cam)};
+let av=0;const cible=new T.Vector3();const image=()=>{const po=cam.aspect<1,D=(po?350/cam.aspect:390)*z,k=Math.min(1,Math.max(0,(1-z)/.6));cible.set(0,38+k*21,-6+k*56);cam.position.set(cible.x+Math.sin(a)*Math.cos(h)*D,cible.y+Math.sin(h)*D,cible.z+Math.cos(a)*Math.cos(h)*D);cam.position.y=Math.max(3,cam.position.y);cam.lookAt(cible);r.render(s,cam)};
 const boucle=t=>{requestAnimationFrame(boucle);const dt=Math.min(.05,(t-av)/1000||0);av=t;if(!pt.size){a+=va;va*=.93}R.maj(dt);image()};requestAnimationFrame(boucle);
 window.etude={R,voir:(A,H,Z)=>{a=A;h=H;z=Z;va=0;image()}}}
 </script>
