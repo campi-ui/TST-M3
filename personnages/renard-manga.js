@@ -22,13 +22,13 @@ piece(g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=vec3
   if(b.y<li+bord*.32)c=pale*(a<.3?.90:a>.8?1.05:1.);
   // Oeil manga, peint dans le plan du regard
   vec3 f=normalize(vec3(.46,.04,.88)),u=normalize(vec3(.88,0.,-.46)),v=cross(f,u);v*=sign(v.y);vec3 r=vec3(x,b.yz)-vec3(${f1(C.ex)},${f1(C.ey)},58.);vec2 p=vec2(dot(r,u),dot(r,v));
-  if(al<0.&&dot(b,vec3(0,0,1))>48.&&dot(nb,vec3(s*f.x,f.yz))>.05&&abs(p.x)<7.&&abs(p.y)<8.5){
+  if(al<0.&&dot(b,vec3(0,0,1))>48.&&dot(nb,vec3(s*f.x,f.yz))>-.35&&abs(p.x)<7.&&abs(p.y)<8.5){
    // Oeil d'album : blanc, contour noir, petite pupille rectangulaire
    const float W=${f1(C.W)},H=${f1(C.H)},T=.42;
-   if(joie<.5){float ouv=mix(1.,.07,clin);vec2 q=vec2(p.x,p.y-p.x*${f1(C.pente)});float haut=malin>.5?H*.22+q.x*.10:99.; // malin : paupière droite, à mi-hauteur
+   if(joie<.5){float ouv=mix(1.,.07,clin);vec2 q=vec2(p.x,p.y-p.x*${f1(C.pente)});float haut=malin>.5?H*.22+q.x*.10:${f1(C.pau??99)}*H+q.x*${f1(C.pl||0)}; // malin : paupière droite, à mi-hauteur
      float d=length(q/vec2(W,H*ouv)),de=length(q/vec2(W+T,H*ouv+T));
      if(de<1.&&q.y<haut+T)c=noir;
-     if(d<1.&&q.y<haut){c=vec3(.99,.99,.975);vec2 g=abs(q-vec2(-.16*W,malin>.5?-.20*H:0.)-vec2(regard.x*s,regard.y));if(g.x<.52&&g.y<1.05&&clin<.5)c=vec3(.05,.035,.045);}}
+     if(d<1.&&q.y<haut&&clin<.5){c=vec3(.99,.99,.975);vec2 g=abs(q-vec2(-.16*W,malin>.5?-.20*H:0.)-vec2(regard.x*s,regard.y));if(g.x<${f1(C.pw||.52)}&&g.y<${f1(C.ph||1.05)}&&clin<.5)c=vec3(.05,.035,.045);}}
    else{float q=p.x/W,y=p.y-(1.3-q*q*2.5);if(abs(q)<1.02&&abs(y)<.50-.18*abs(q))c=noir;}
   }
   // Bouche : trait net qui suit la mâchoire
@@ -36,11 +36,11 @@ piece(g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=vec3
   if(b.z>61.8-jo*6.&&nb.y<.75&&abs(b.y-my)<mix(.34,.20,t))c=noir;if(x<.20&&b.z>${f1(ZN-3)}&&b.y>my&&b.y<56.)c=noir;
   return c;`,E,'uniform float clin,joie,malin;uniform vec2 regard;');
 // Oreilles en cornet
-for(const s of[-1,1]){const p=[],ix=[],al=[],qu=[],K=18,L=14;for(let i=0;i<=L;i++)for(let j=0;j<=K;j++){const t=i/L,u=j/K*2-1,w=5.4*C.ol*Math.pow(1-t,.74)*(1+.30*Math.sin(t*3.14))+.02,th=u*1.4,sx=Math.sin(th)*w,f=-Math.cos(th)*w*.72;p.push(s*(8.2+C.oe*t+sx*.95+f*.31),69.5+C.oh*t-Math.abs(u)*(1-t)*1.5-(u*.95+.3)*(1-t)*2.4,46.5-2.5*t-sx*.31+f*.95);al.push(1+t*254);qu.push((u+1)*127.5)}
+for(const s of[-1,1]){const p=[],ix=[],al=[],qu=[],K=18,L=14;for(let i=0;i<=L;i++)for(let j=0;j<=K;j++){const t=i/L,u=j/K*2-1,w=5.4*C.ol*Math.pow(1-t,.74)*(1+.30*Math.sin(t*3.14))+.02,th=u*1.4,sx=Math.sin(th)*w,f=-Math.cos(th)*w*.72;const pli=C.casse&&s>0?Math.max(0,t-.52):0;p.push(s*(8.2+C.oe*t+pli*7+sx*.95+f*.31),69.5+C.oh*(t-pli*1.75)-Math.abs(u)*(1-t)*1.5-(u*.95+.3)*(1-t)*2.4,46.5-2.5*t+pli*9-sx*.31+f*.95);al.push(1+t*254);qu.push((u+1)*127.5)}
  for(let i=0;i<L;i++)for(let j=0;j<K;j++){const a=i*(K+1)+j;ix.push(a,a+1,a+K+1,a+1,a+K+2,a+K+1)}
  const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.setIndex(ix);e.computeVertexNormals();e.setAttribute('al',B(Uint8Array.from(al),1,true));e.setAttribute('qu',B(Uint8Array.from(qu),1,true));
  piece(e,`const vec3 noir=vec3(.105,.075,.085);bool dedans=${s<0?'!':''}gl_FrontFacing;float t=al,br=n3(vec3(qu*20.,t*3.,2.)),e=abs(qu*2.-1.);if(!dedans)return t<.16+br*.12?vec3(.90,.44,.07):noir;if(e>.84-t*.14+(br-.5)*.16||t>.92)return noir;vec3 c=vec3(.99,.975,.94);if(e<.42*(1.-t)+(br-.5)*.25)c=vec3(.86,.84,.86);return c;`);
- const q=[],a=[],J=[];for(let k=0;k<11;k++){const bl=k<5,u=bl?(k-2)/2:(k-7.5)/2.5,h=(bl?8.5-Math.abs(u)*2.5:4.4-Math.abs(u)*.8)*(k%2?.8:1),X=8.4+u*(bl?3.1:5.2),Y=(bl?69.4:69)-u*2.6-Math.abs(u)*1.0,Z=(bl?44.8:46.2)-X*.22+1.6,w=bl?1:1.6,n=q.length/3;q.push(s*(X-w),Y,Z,s*(X+w),Y-.6,Z,s*(X+w*.8+u*.6),Y+h*.45,Z+.1,s*(X-w*.6+u*.6),Y+h*.5,Z+.1,s*(X+u*1.8),Y+h,Z-h*.28);a.push(...Array(5).fill(bl?200:60+k*7));J.push(n,n+1,n+2,n,n+2,n+3,n+3,n+2,n+4)}
+ const q=[],a=[],J=[];for(let k=0;k<11;k++){const bl=k<5,u=bl?(k-2)/2:(k-7.5)/2.5,h=(bl?8.5-Math.abs(u)*2.5:4.4-Math.abs(u)*.8)*(k%2?.8:1),X=8.4+u*(bl?3.1:5.2),Y=(bl?69.4:69)-u*2.6-Math.abs(u)*1.0,Z=(bl?43.6:46.2)-X*.22+1.6,w=bl?1:1.6,n=q.length/3;q.push(s*(X-w),Y,Z,s*(X+w),Y-.6,Z,s*(X+w*.8+u*.6),Y+h*.45,Z+.1,s*(X-w*.6+u*.6),Y+h*.5,Z+.1,s*(X+u*1.8),Y+h,Z-h*.28);a.push(...Array(5).fill(bl?200:60+k*7));J.push(n,n+1,n+2,n,n+2,n+3,n+3,n+2,n+4)}
  const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(q,3));m.setAttribute('normal',new T.Float32BufferAttribute(q.map((_,i)=>[s*.2,.5,.84][i%3]),3));m.setIndex(J);m.setAttribute('al',B(Uint8Array.from(a),1,true));piece(m,'return al>.7?vec3(.99,.975,.94):al>.40?vec3(.985,.60,.17):vec3(.955,.49,.075);')}
 // Truffe
 {const g=new T.SphereGeometry(1,36,26),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const l=y>0?1:1+y*.5;x*=2.7*l;z*=1.7;y=y>0?y*1.25:y*1.8;for(const s of[-1,1]){const d=Math.hypot((x-s*1.25)/.62,(y+.10)/.5);if(z>0&&d<1.5)z-=.38*Math.exp(-d*d*1.6)}p.setXYZ(i,x,y,z)}g.computeVertexNormals();
