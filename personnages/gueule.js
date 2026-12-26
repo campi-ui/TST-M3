@@ -7,12 +7,12 @@ const decl=ZN=>`uniform float clin,joie,malin,rire,ouvre,croc;uniform vec2 regar
  float recul(vec3 b){return clamp((ZN-b.z)/(ZN-ZC),0.,1.3);}
  float bouche(vec3 b){float t=recul(b);return 52.7-.55*sin(min(1.,t*1.35)*3.14159)+t*t*.5+.85*max(0.,1.-abs(b.x)/2.6)*(1.-smoothstep(.1,.3,t));}`;
 const bouge=ZN=>`{vec3 b=base;float s=sign(b.x),x=abs(b.x),k=max(rire,croc*smoothstep(-.5,2.,b.x)),dy=b.y-bouche(b);
-  if(mac.y<0.){float f=1.-smoothstep(0.,.45,ouvre),cr=croc*step(0.,b.x)*(1.-mac.x);transformed.y+=f*(mac.x>.5?mac.y*.62+.45:-mac.y*mix(.62,.30,cr));transformed.xz-=f*vec2(s*.5,.75)*(1.-cr*.6);}                                  // gueule fermée : les dents s'emboîtent
+  if(mac.y<0.){float f=1.-smoothstep(0.,.45,ouvre),cr=croc*step(0.,b.x)*(1.-mac.x);transformed.y+=f*(mac.x>.5?mac.y*.62+.45:-mac.y*mix(.62,.45*smoothstep(ZN-6.,ZN-4.,b.z),cr)-cr*.35*(1.-smoothstep(ZN-6.,ZN-4.,b.z)));transformed.xz-=f*vec2(s*.5,.75)*(1.-cr);}                                  // gueule fermée : les dents s'emboîtent
   float A=ouvre*.50*mac.x,ca=cos(A),sa=sin(A);vec2 q=transformed.yz-vec2(${f1(ligne(9,ZC,72))},ZC);transformed.yz=vec2(${f1(ligne(9,ZC,72))},ZC)+vec2(q.x*ca-q.y*sa,q.y*ca+q.x*sa);
   objectNormal.yz=vec2(objectNormal.y*ca-objectNormal.z*sa,objectNormal.z*ca+objectNormal.y*sa);
   float coin=exp(-pow((b.z-ZC)/4.6,2.)-pow(dy/3.8,2.))*smoothstep(1.5,5.,x);transformed+=vec3(s*1.5,2.5,-.2)*coin*k;               // coins tirés vers le haut
   float jo=exp(-pow((b.z-55.)/5.,2.)-pow((b.y-58.6)/3.2,2.))*smoothstep(4.,8.,x);transformed+=vec3(s*.6,1.2,1.3)*jo*k;              // pommettes
-  float lv=exp(-pow((b.z-(ZN-4.6))/2.7,2.))*smoothstep(1.,3.2,b.x)*exp(-max(0.,dy)/2.2)*max(0.,mac.y);transformed+=vec3(.35,2.0,.1)*lv*croc; // babine retroussée
+  float lv=smoothstep(ZC-.2,ZC+5.4,b.z)*(1.-smoothstep(ZC+4.6,ZC+10.2,b.z))*smoothstep(1.,3.2,b.x)*exp(-max(0.,dy)/2.2)*max(0.,mac.y);transformed+=vec3(.35,1.75,0.)*lv*croc; // babine retroussée
  }`;
 const couper=(g,ZN)=>{const P=[...g.attributes.position.array],Bs=[...g.attributes.base.array],N=[...g.attributes.normal.array],al=[...g.attributes.al.array],ix=g.index.array,yc=ligne(9,ZC,ZN),n0=al.length,F=new Float32Array(n0),mac=[];
  for(let i=0;i<n0;i++){const x=Bs[i*3],y=Bs[i*3+1],z=Bs[i*3+2];F[i]=y-ligne(x,z,ZN)||1e-4;if(Math.abs(F[i])<1e-3)F[i]=1e-3;let w=0;if(F[i]<0)w=z>ZC?1:lis(.1,1.5,Math.atan2(-F[i],ZC-z));mac.push(w,F[i]>0?1:0)}
@@ -39,13 +39,13 @@ const garnir=(ch,ZN,piece,E)=>{const T=THREE,D=decl(ZN),Bg=bouge(ZN),V=(x,y,z)=>
   mets(pos,ix,mac,qu,`float br=n3(b*vec3(1.6,1.6,.9)),r=qu*9.;vec3 c=r<1.4?vec3(.10,.065,.075):r<5.4+br*.5?mix(vec3(.80,.36,.38),vec3(.93,.52,.51),step(.52,br)):mix(vec3(.60,.20,.23),vec3(.70,.27,.29),step(.5,fract(b.z*.62+abs(b.x)*.10+br*.25)));
    return r<1.4?c:mix(vec3(.17,.035,.055),c,smoothstep(ZC-1.,ZC+9.5,b.z));`)}
  // Dents : [distance au milieu, hauteur, demi-largeur, épaisseur, genre] ; genre 0 incisive, 1 croc, 2 molaire pointue
- const H=[[.42,1.05,.40,.30,0],[1.24,1.10,.41,.30,0],[2.06,1.30,.43,.34,0],[3.55,2.85,.78,.62,1],[5.35,1.25,.72,.36,2],[7.0,1.55,.86,.40,2],[8.9,1.95,1.02,.46,2],[10.8,1.35,.84,.42,2]],
+ const H=[[.42,1.05,.40,.30,0],[1.24,1.10,.41,.30,0],[2.06,1.30,.43,.34,0],[3.55,2.85,.78,.62,1],[5.35,1.25,.72,.36,2],[7.0,1.55,.86,.40,2],[8.9,1.95,1.02,.46,2],[10.75,1.6,.90,.44,2],[12.4,1.2,.72,.40,2]],
   Bs=[[.36,.90,.34,.28,0],[1.05,.95,.35,.28,0],[1.72,1.05,.36,.30,0],[2.72,2.55,.66,.54,1],[4.55,1.0,.62,.34,2],[6.1,1.3,.76,.38,2],[7.9,1.65,.94,.42,2],[9.7,1.15,.78,.40,2]],pos=[],mac=[],qu=[],ix=[],al=[];
  for(const[bas,li]of[[0,H],[1,Bs]])for(const m of[-1,1])li.forEach(([s,h,w,e,ge],j)=>{const c=cadre(m*s),S=bas?1:-1,ar=c.t.clone().multiplyScalar(m),o=pos.length/3,R=10,Q=16,ra=c.p.clone().addScaledVector(c.n,ge===1?1.18:1.32);ra.y-=S*.95;h+=.55;
   for(let i=0;i<=R;i++){const t=i/R,pr=ge===1?Math.pow(1-Math.pow(t,1.5),.80):ge===0?Math.pow(1-Math.pow(t,5),.6):Math.pow(1-Math.pow(t,1.35),.82),q=ra.clone();q.y+=S*h*t;if(ge===1)q.addScaledVector(ar,.55*t*t).addScaledVector(c.n,-.32*Math.sin(t*2.6));if(ge===2)q.addScaledVector(ar,.22*t);
    for(let k=0;k<Q;k++){const a=k/Q*2*Math.PI,x=q.clone().addScaledVector(c.t,Math.cos(a)*w*pr).addScaledVector(c.n,Math.sin(a)*e*(ge===0?1-t*.55:pr));pos.push(x.x,x.y,x.z);mac.push(bas,-h*t-.01);qu.push(t);al.push(0)}}
   for(let i=0;i<R;i++)for(let k=0;k<Q;k++){const a=o+i*Q+k,b=o+i*Q+(k+1)%Q;ix.push(a,b,a+Q,b,b+Q,a+Q)}});
- mets(pos,ix,mac,qu,`float br=n3(b*vec3(2.2,1.1,2.2));vec3 c=mix(vec3(.90,.80,.62),vec3(.995,.975,.92),smoothstep(.22,.55,qu+(br-.5)*.2));return c*mix(.55,1.,smoothstep(ZC,ZC+7.,b.z));`);
+ mets(pos,ix,mac,qu,`float br=n3(b*vec3(2.2,1.1,2.2));vec3 c=mix(mix(vec3(.90,.80,.62),vec3(.96,.92,.82),croc),vec3(.995,.975,.92),smoothstep(.16,.46,qu+(br-.5)*.2));return c*mix(.74,1.,smoothstep(ZC,ZC+5.,b.z));`);
  // Langue : large, creusée au milieu, bout arrondi et relevé
  {const pos=[],mac=[],qu=[],ix=[],A=30,Q=28,z0=ZC-3,z1=ZN-4.3,demi=z=>{let m=9;for(const p of pts)if(Math.abs(p.z-Math.max(z,ZC+.3))<.5)m=Math.min(m,Math.abs(p.x));return m};
   for(let i=0;i<=A;i++){const t=i/A,z=z0+(z1-z0)*t,w=Math.max(.02,Math.min(3.5,demi(z)-2.0)*Math.sqrt(Math.max(0,1-Math.pow(t,5)))),y=ligne(9,Math.max(z,ZC),ZN)-.95+1.15*Math.sin(t*2.7)+.35*t*t,ep=.85*Math.sqrt(Math.max(0,1-Math.pow(t,6)));
