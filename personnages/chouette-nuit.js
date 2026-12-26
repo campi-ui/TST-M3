@@ -1,9 +1,9 @@
 // La chouette dans la nuit : elle guette (0), elle ouvre les yeux (1), elle allume (2). scene reçoit la chouette, les faisceaux, le sol et la poussière.
 window.creerChouetteNuit=(scene,vol)=>{const{T,BRUIT}=Peinture,V=(x,y,z)=>new T.Vector3(x,y,z);
-const U={clair:{value:0},ouv:{value:0},lum:{value:0},rayon:{value:1},feu:{value:0},leve:{value:0},haut:{value:0},trait:{value:new T.Vector2(.07,.34)},oe:{value:[V(),V()]},di:{value:[V(0,0,1),V(0,0,1)]}};
+const U={clair:{value:0},ouv:{value:0},lum:{value:0},rayon:{value:1},feu:{value:0},leve:{value:0},plie:{value:V()},gonfle:{value:0},haut:{value:0},trait:{value:new T.Vector2(.07,.34)},oe:{value:[V(),V()]},di:{value:[V(0,0,1),V(0,0,1)]}};
 // Lumière d'un point du monde dans les deux faisceaux
 const PHARE=`float phare(vec3 P){float s=0.;for(int i=0;i<2;i++){vec3 v=P-oe[i];float t=dot(v,di[i]),r=length(v-di[i]*t),R=3.4+max(t,0.)*.17;s+=step(0.,t)*smoothstep(R,R*.72,r)*exp(-t*.004);}return min(s,1.4);}`;
-const nuit={U,tete:[.13,0,0],decl:'uniform float clair,ouv,lum;uniform vec2 trait;uniform vec3 oe[2],di[2];varying vec3 vW;'+(vol?'uniform float feu,leve;vec3 emis=vec3(0.);vec3 brs(float k){k=clamp(k,0.,1.);return k<.25?vec3(.55,.07,.02)*k*4.:k<.55?mix(vec3(.62,.09,.02),vec3(1.,.36,.05),(k-.25)/.3):mix(vec3(1.,.42,.06),vec3(1.,.82,.35),(k-.55)/.45);}':''),
+const nuit={U,tete:[.13,0,0],decl:'uniform float clair,ouv,lum;uniform vec2 trait;uniform vec3 oe[2],di[2];varying vec3 vW;'+(vol?'uniform float feu,leve,gonfle;uniform vec3 plie;vec3 emis=vec3(0.);vec3 brs(float k){k=clamp(k,0.,1.);return k<.25?vec3(.55,.07,.02)*k*4.:k<.55?mix(vec3(.62,.09,.02),vec3(1.,.36,.05),(k-.25)/.3):mix(vec3(1.,.42,.06),vec3(1.,.82,.35),(k-.55)/.45);}':''),
 oeil:`vec3 d=normalize(b);float a=acos(clamp(d.z,-1.,1.)),k=a+(n3(vec3(atan(d.y,d.x)*5.,a*2.,1.))-.5)*.2;vec3 N=vec3(.05,.03,.05);if(d.z<0.||a>.80)return N+vec3(.5,.22,.02)*lum*smoothstep(1.15,.8,a)*step(0.,d.z);vec2 q=abs(d.xy-reg)-trait;if(max(q.x,q.y)<0.)return N;
  vec3 br=k<.34?vec3(1.,.80,.22):k<.56?vec3(1.,.52,.08):vec3(.88,.24,.05),bl=mix(vec3(.80,.83,.86),vec3(.60,.65,.76),step(.5,d.x*.6-d.y*.7+k*.4)),lu=k<.42?vec3(1.,.97,.72):k<.64?vec3(1.,.88,.42):vec3(1.,.72,.18);return mix(mix(br,bl,ouv),lu,lum);`,
 fin:`vec3 B=c;c*=mix(vec3(.085,.10,.19),vec3(.32,.35,.52),clair);float gr=(g-.5)*.35+(fin-.5)*.15;
@@ -24,13 +24,13 @@ const LG=230,f3=[];R.yeux.forEach((P,i)=>{const s=i?1:-1,a=new T.Group();a.posit
  const m=mat('attribute float gr;uniform float px;varying vec3 w;varying float o;void main(){w=position+vec3(sin(temps*.31+gr*40.)*4.,sin(temps*.23+gr*71.)*3.,cos(temps*.27+gr*23.)*4.);o=.55+.45*sin(temps*(1.+gr*2.)+gr*90.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);gl_PointSize=px*(.35+gr*gr*.75)/gl_Position.w;}','varying vec3 w;varying float o;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(1.,.93,.70,phare(w)*lum*rayon*o*smoothstep(.5,.3,r));}',1);m.uniforms.px={value:2000};mats.push(m);pose(G,new T.Points(G,m),4,scene).frustumCulled=false}
 // Les trois états : paupières [haut, bas, pente], sourcils levés, pupille
 const POSES=[{h:.42,b:.02,p:.42,s:0,x:.07,y:.34},{h:-.35,b:-.40,p:0,s:1,x:.055,y:.30},{h:-.30,b:-.36,p:.10,s:.8,x:.038,y:.44},{h:.16,b:.04,p:.44,s:.15,x:.055,y:.36},{h:.10,b:0,p:.44,s:.2,x:.045,y:.40}],c={...POSES[0]};let e=0,t=0,d=9,re=0,fu=0;
-const tr=[0,0,0],vers=(a,b,v,dt)=>a+(b-a)*(1-Math.exp(-dt*v)),X=new T.Quaternion();
-return{...R,U,etat:i=>{if(i!==e){e=i;d=0;fu=0}},recul:()=>re,allume:()=>U.lum.value,jeter:()=>{R.jeter();jeter.forEach(o=>o.dispose())},maj:(dt,cam)=>{t+=dt;d+=dt;const P=POSES[e];for(const k in P)c[k]=vers(c[k],P[k],e?20:7,dt);
+const plus=[0,0,0],tr=[0,0,0],vers=(a,b,v,dt)=>a+(b-a)*(1-Math.exp(-dt*v)),X=new T.Quaternion();
+return{...R,U,plus,etat:i=>{if(i!==e){e=i;d=0;fu=0}},recul:()=>re,allume:()=>U.lum.value,jeter:()=>{R.jeter();jeter.forEach(o=>o.dispose())},maj:(dt,cam)=>{t+=dt;d+=dt;const P=POSES[e];for(const k in P)c[k]=vers(c[k],P[k],e?20:7,dt);
  // sursaut quand les yeux s'ouvrent
  const sur=e===1?Math.exp(-d*5)*Math.sin(d*22):0;Q.basP=c.b;Q.pente=c.p;R.fixe(c.h-sur*.12);U.trait.value.set(c.x,c.y*(1+sur*.4));for(const[G,s]of R.sourcils){G.position.set(s*c.s*.5,c.s*(3.3+sur*1.6),-c.s*1.2);G.rotation.z=-s*c.s*.02}
  U.ouv.value=vers(U.ouv.value,e&&e<3?1:0,e?16:6,dt);U.clair.value=vers(U.clair.value,e?1:0,e?7:3,dt);re=vers(re,e===2?1:0,2.5,dt);
  // tête : elle fixe, elle penche la tête, puis elle balaie
- const A=e===3?[.02,.18*Math.sin(d*.7),.04*Math.sin(d*.5)]:e===4?[-.30,.30*Math.sin(d*.55),.05*Math.sin(d*.4)]:e===0?[.17+Math.sin(t*.7)*.02,Math.sin(t*.35)*.10,0]:e===1?[.04,d<.5?0:Math.sin(d*.5)*.14,d<.5?0:-.24*Math.min(1,(d-.5)*4)]:[.20+.07*Math.sin(d*.83),.62*Math.sin(d*.62),.05*Math.sin(d*.62)];for(let i=0;i<3;i++)tr[i]=vers(tr[i],A[i],e===1?13:e?5:4,dt);nuit.tete=tr;
+ const A=e===3?[.02,.18*Math.sin(d*.7),.04*Math.sin(d*.5)]:e===4?[-.30,.30*Math.sin(d*.55),.05*Math.sin(d*.4)]:e===0?[.17+Math.sin(t*.7)*.02,Math.sin(t*.35)*.10,0]:e===1?[.04,d<.5?0:Math.sin(d*.5)*.14,d<.5?0:-.24*Math.min(1,(d-.5)*4)]:[.20+.07*Math.sin(d*.83),.62*Math.sin(d*.62),.05*Math.sin(d*.62)];for(let i=0;i<3;i++)tr[i]=vers(tr[i],A[i],e===1?13:e?5:4,dt);nuit.tete=tr.map((x,i)=>x+plus[i]);
  const cl=R.maj(dt);R.ailes.forEach((a,i)=>a.rotation.z+=(i?1:-1)*(U.clair.value*.05+sur*.05));
  // allumage : deux ratés puis plein feu ; un clignement coupe la lumière
  const v=e===2?(d<.25?0:d<.32?.7:d<.44?.08:d<.50?.5:d<.60?.15:1):e===3?.35:e===4?.72:0;U.rayon.value=vol?0:1;fu=vers(fu,v,v>fu?26:14,dt);U.lum.value=fu*(1-.94*cl**2)*(.97+.03*Math.sin(t*9));
