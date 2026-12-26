@@ -24,11 +24,11 @@ def sculpte(f,lo,hi,h,poil=None,qu=None):
     print(len(v),len(F));assert len(v)<65536;return o
 sy=lambda p,k=.05:np.concatenate([np.sqrt(p[...,:1]**2+k),p[...,1:]],-1)
 # Petit corps, cou fin
-def torse(p):return u(2.5,ell(p,(0,12.0,0),(4.7,4.3,4.2)),ell(p,(0,15.4,0),(3.3,3.6,2.8)),cap(p,(0,17,0),(0,24,0),1.9,1.7))
+def torse(p):return u(2.5,ell(p,(0,12.0,0),(4.7,4.3,4.2)),ell(p,(0,15.2,0),(3.9,3.3,3.0)),cap(p,(0,17,0),(0,24,0),1.9,1.7))
 def jambe(p):return cap(sy(p),(2.3,9.9,.0),(3.0,4.7,.1),2.3,2.0)
 def zone(p): # < 0 là où il y a du tissu
     x=np.abs(p[...,0]);y=p[...,1];z=p[...,2]
-    bas=y-12.4-.2*np.cos(p[...,0]*.6);bav=np.maximum.reduce([x-3.0+(y-13)*.16,y-16.6,.3-z]);bre=np.maximum(np.abs(x-2.0-.1*(18-y))-.62,11.5-y)
+    bas=y-12.4-.2*np.cos(p[...,0]*.6);bav=np.maximum.reduce([x-3.0+(y-13)*.16,y-16.6,.3-z]);bre=np.maximum(np.abs(x-2.15-.08*(18-y))-.62,11.5-y)
     return u(.6,bas,bav,bre)
 def tissu(p):
     t=torse(p);co=np.maximum.reduce([t-.62,zone(p),6.6-p[...,1]]);j=np.maximum(jambe(p)-.3,4.7-p[...,1]);d=u(.8,co,j)
