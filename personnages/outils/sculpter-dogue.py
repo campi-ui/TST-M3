@@ -41,14 +41,19 @@ gen=lambda v:S(.45,.05,np.abs(cav((v-H0)/HS)))
 def garde(o,f):                                                                                                  # ne garde que les triangles du bon côté de la coupe
     import base64 as B
     P=np.frombuffer(B.b64decode(o['pos']),'i2').reshape(-1,3)/500*ECH;I=np.frombuffer(B.b64decode(o['ix']),'u2').reshape(-1,3);I=I[f(P[I].mean(1))];U,J=np.unique(I,return_inverse=True)
-    for k,t,n in(('pos','i2',3),('nor','i1',3),('qu','u1',1)):
+    for k,t,n in(('pos','i2',3),('nor','i1',3),('qu','u1',1),('poil','u1',1)):
         if k in o:o[k]=b64(np.frombuffer(B.b64decode(o[k]),t).reshape(-1,n)[U],t)
     o['ix']=b64(J.reshape(-1),'u2');print('  garde',len(U));return o
+def attache(v):                                                                                                  # à quel point chaque point de peau suit la patte plutôt que le tronc
+    s=np.sign(v[:,0]);q=sy(v,.25);x,y,z=q[:,0],q[:,1],q[:,2];a=np.stack([x,y,z-s*S(48,18,y)*2.2],-1);b=np.stack([x,y,z+s*S(48,16,y)*5.0],-1)
+    dt=np.minimum.reduce([ell(q,(0,49.5,5),(10.4,16,17.5)),ell(q,(0,50.5,18.5),(8.8,11.5,8)),cap(q,(0,56.5,0),(0,56.8,-25),8.8,7.8),cap(q,(0,49.5,-4),(0,54,-24),7.6,5.8),ell(q,(0,54.8,-28),(8,9,9.2))])
+    da=np.minimum.reduce([cap(a,(8,46,16.5),(8.1,37,9.5),4.5,3.6),cap(a,(7.9,38.5,10.2),(7.3,27,12.4),3.7,3.),cap(a,(7.3,27,12.4),(6.9,2,14),2.9,2.2)]);db=np.minimum.reduce([cap(b,(6,53,-28.5),(7.3,38,-23),7.6,5.2),cap(b,(7,37.5,-22.5),(7,20,-34.6),4.2,2.1),cap(b,(6.9,18.5,-35.4),(6.9,2,-33),2,1.9)])
+    return np.where(z>-9,S(-1.5,3.5,dt-da)*S(55,41,y),S(-3,3,dt-db)*S(59,43,y))
 # positions sur 16 bits : on travaille au tiers de l'échelle
 ECH=3;N=np.array([0,.78,.62]);C=lambda v:v@N
 c0=float(C(np.array([0,71.,23.])))
 def sc(f,lo,hi,h,**k):return sculpte(lambda p:f(p*ECH)/ECH,np.array(lo)/ECH,np.array(hi)/ECH,h/ECH,**{a:(lambda v,g=g:g(v*ECH)) for a,g in k.items()})
-o=dict(tete=garde(sc(tout,(-12.5,58,12),(12.5,97,61),.42,qu=gen),lambda v:C(v)>c0-.5),corps=garde(sc(tout,(-16,-.6,-44),(16,84,44),.62),lambda v:C(v)<c0+.5))
+o=dict(tete=garde(sc(tout,(-12.5,58,12),(12.5,97,61),.42,qu=gen),lambda v:C(v)>c0-.5),corps=garde(sc(tout,(-16,-.6,-44),(16,84,44),.62,poil=attache),lambda v:C(v)<c0+.5))
 yj=ym-mh-1.9;zj=zb-3.0
 def creux(p):return boite(p,(0,yj+.9,(2+zj-1.0)/2),(mw-1.55,1.25,(zj-1.0-2)/2),.6)
 def mach(p):q=sy(p,.05);d=boite(q,(0,yj-.75,(1+zj)/2),(mw-.72,1.35,(zj-1)/2),1.0);d=u(1.2,d,ell(q,(0,yj-1.0,zj-1.1),(mw-.55,1.75,1.9)));return moins(.4,d,creux(p))
