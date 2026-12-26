@@ -39,7 +39,7 @@ for n,t in enumerate(T):
         elif sty=='crete':m=[((x*.55,74-abs(x)*.12,z),(x*1.25,77.5+k*M,z-3.5),2.7) for x,z,k in((0,55,4.6),(-4.6,52.5,3.2),(4.6,52.5,3.6),(-1.5,48,5.4),(2,43,4.8),(-1,37.5,3.8))]
         else:return d
         return u(1.3,d,*[cap(p,a,b,r,.25) for a,b,r in m])
-    lo=np.array([-28.,30,26]);h=.72;ax=[np.arange(a,b,h) for a,b in zip(lo,(28.,92,zn+4))];g=np.stack(np.meshgrid(*ax,indexing='ij'),-1)
+    lo=np.array([-28.,30,26]);h=.62;ax=[np.arange(a,b,h) for a,b in zip(lo,(28.,92,zn+4))];g=np.stack(np.meshgrid(*ax,indexing='ij'),-1)
     v,F,_,_=marching_cubes(f(g),0,spacing=(h,)*3);v+=lo;e=.05;N=np.stack([f(v+np.eye(3)[i]*e)-f(v-np.eye(3)[i]*e) for i in range(3)],-1);N/=np.linalg.norm(N,axis=1,keepdims=True)
     c=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]);F=F if (c*N[F[:,0]]).sum()>0 else F[:,::-1];nb=len(v)
     # touffes : nuque, joues, sous la mâchoire ; visage laissé lisse

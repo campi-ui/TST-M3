@@ -5,13 +5,13 @@ window.STYLES=[
 {nom:'Le héros',mot:'Mèche et joues en pointes, yeux ovales',W:3.5,H:3.0,ey:62.0,ex:6.9,pente:.14,oh:22,ol:1.15,oe:4.5}];
 window.creerManga=no=>{
 const{T,lire,matiere}=Peinture,C=STYLES[no],M=TETES3D[C.tete??no],R=creerRenard(),os=R.os,f1=v=>(+v).toFixed(3);
-const E={clin:R.E.clin,joie:R.E.joie,malin:{value:0},regard:{value:new T.Vector2()}},B=(a,k,n)=>new T.BufferAttribute(a,k,n),c100=s=>Float32Array.from(lire(s,Int16Array),v=>v/100);
+const E={clin:R.E.clin,joie:R.E.joie,malin:{value:0},regard:{value:new T.Vector2()},rire:{value:0},ouvre:{value:0},croc:{value:0}},B=(a,k,n)=>new T.BufferAttribute(a,k,n),c100=s=>Float32Array.from(lire(s,Int16Array),v=>v/100);
 // Retire l'ancienne tête : pièces, puis triangles du corps portés par l'os 6
 while(os[6].children.length){const o=os[6].children[0];o.traverse(q=>{if(q.isMesh){q.geometry.dispose();q.material.dispose()}});os[6].remove(o)}
 const peau=R.g.children.find(o=>o.isSkinnedMesh),g0=peau.geometry,I=g0.attributes.skinIndex.array,W=g0.attributes.skinWeight.array,p0=g0.attributes.base,ix0=g0.index.array,garde=[],vieux=i=>{let k=0;for(let j=0;j<4;j++)if(I[i*4+j]===6)k+=W[i*4+j]/255;return k>.6&&p0.getZ(i)>41};
 for(let i=0;i<ix0.length;i+=3)if(!(vieux(ix0[i])||vieux(ix0[i+1])||vieux(ix0[i+2])))garde.push(ix0[i],ix0[i+1],ix0[i+2]);g0.setIndex(garde);
 const inv=peau.skeleton.boneInverses[6],por=new T.Group();por.matrixAutoUpdate=false;por.matrix.copy(inv);const tete=new T.Group();{const k=C.t||1.16;tete.scale.setScalar(k);tete.position.set(0,57*(1-k),41*(1-k))}por.add(tete);os[6].add(por);
-const piece=(g,coul,u={},decl='')=>{const n=g.attributes.position.count;g.attributes.base||g.setAttribute('base',g.attributes.position.clone());g.attributes.al||g.setAttribute('al',B(new Uint8Array(n),1,true));g.attributes.qu||g.setAttribute('qu',B(new Uint8Array(n),1,true));const o=new T.Mesh(g,matiere('vec3 couleur(vec3 b,vec3 nb,float al,float qu){'+coul+'}',u,decl));tete.add(o);return o};
+const piece=(g,coul,u={},decl='',bouge='')=>{const n=g.attributes.position.count;g.attributes.base||g.setAttribute('base',g.attributes.position.clone());g.attributes.al||g.setAttribute('al',B(new Uint8Array(n),1,true));g.attributes.qu||g.setAttribute('qu',B(new Uint8Array(n),1,true));const o=new T.Mesh(g,matiere('vec3 couleur(vec3 b,vec3 nb,float al,float qu){'+coul+'}',u,decl,bouge));tete.add(o);return o};
 const g=new T.BufferGeometry();g.setAttribute('position',B(c100(M.pos),3));g.setAttribute('base',B(c100(M.base),3));g.setAttribute('normal',B(Float32Array.from(lire(M.nor,Int8Array),v=>v/127),3));g.setAttribute('al',B(lire(M.al,Uint8Array),1,true));g.setIndex(B(lire(M.ix,Uint16Array),1));
 const ZN=M.zn;
 piece(g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=vec3(.955,.49,.075);float x=abs(b.x),s=sign(b.x),bord=(n3(b*.55)-.5)*3.2+(n3(b*1.7)-.5)*1.8,a=al<0.?.5:al;
@@ -31,10 +31,21 @@ piece(g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=vec3
      if(d<1.&&q.y<haut&&clin<.5){c=vec3(.99,.99,.975);vec2 g=abs(q-vec2(-.16*W,malin>.5?-.20*H:0.)-vec2(regard.x*s,regard.y));if(g.x<${f1(C.pw||.52)}&&g.y<${f1(C.ph||1.05)}&&clin<.5)c=vec3(.05,.035,.045);}}
    else{float q=p.x/W,y=p.y-(1.3-q*q*2.5);if(abs(q)<1.02&&abs(y)<.50-.18*abs(q))c=noir;}
   }
-  // Bouche : trait net qui suit la mâchoire
-  float t=clamp((${f1(ZN)}-b.z)/${f1(ZN-55.5)},0.,1.),jo=max(joie,malin*(s>0.?1.1:.15)),my=52.7-.55*sin(min(1.,t*1.6)*3.14)+t*t*(.9+jo*3.2)+.85*max(0.,1.-x/2.6)*step(t,.3);
-  if(b.z>61.8-jo*6.&&nb.y<.75&&abs(b.y-my)<mix(.34,.20,t))c=noir;if(x<.20&&b.z>${f1(ZN-3)}&&b.y>my&&b.y<56.)c=noir;
-  return c;`,E,'uniform float clin,joie,malin;uniform vec2 regard;');
+  // Bouche : lèvre continue ; ouverte, la bande entre les lèvres devient le fond de la gueule
+  float my=bouche(b),t=recul(b),co=max(rire,croc*step(0.,b.x)),fin=mix(.62,1.,co),y=b.y-my;
+  if(b.z>50.&&al<0.&&t<fin){float o=ouvre*smoothstep(1.,.80,t);
+    if(o<.06){if(abs(y)<mix(.40,.24,t/fin))c=noir;}
+    else{float k=(y+1.5)/1.95;if(y>-1.80&&y<.72)c=noir;if(k>0.&&k<1.){c=vec3(.33,.065,.085);if(k<.46-.10*x*x/14.+(x<.35?-.05:0.)&&x<4.4)c=x<.22?vec3(.80,.32,.33):vec3(.94,.46,.44);if(k>.70+abs(x-3.7)*.55&&b.z>ZN-9.)c=vec3(.99,.985,.96);}}
+    if(x<.20&&b.z>ZN-3.&&y>(ouvre>.06?.5:0.)&&b.y<56.)c=noir;}
+  if(al<0.&&co>.3&&b.z>50.&&abs(y-.1)<.62*co&&abs((t-1.)*14.+y*y*.5)<.21)c=noir;                     // fossette au coin
+  if(croc>.5&&al<0.&&b.x>0.){float d=abs(b.z-(ZN-6.6)),h=-y;if(h>-.1&&h<1.75-d*1.75)c=(h<1.35-d*1.75&&h>.25)?vec3(.99,.985,.96):h<.25?noir:noir;}
+  return c;`,E,`uniform float clin,joie,malin,rire,ouvre,croc;uniform vec2 regard;const float ZN=${f1(ZN)};
+ float recul(vec3 b){return clamp((ZN-b.z)/(ZN-57.5),0.,1.3);}
+ float bouche(vec3 b){float t=recul(b),k=max(rire,croc*step(0.,b.x)),x=abs(b.x);return 52.7-(.55+k*.55)*sin(min(1.,t*1.35)*3.14)+t*t*(.5+k*2.5)+.85*max(0.,1.-x/2.6)*step(t,.3);}`,
+ `{vec3 b=base;float s=sign(b.x),x=abs(b.x),k=max(rire,croc*step(0.,b.x)),my=bouche(b),t=recul(b);
+  float coin=exp(-pow((b.z-61.)/4.2,2.)-pow((b.y-my+.3)/3.6,2.))*step(3.,x);transformed.x+=s*coin*k*2.7;transformed.z+=coin*k*.6;                   // coins étirés
+  float jo=exp(-pow((b.z-55.)/5.5,2.)-pow((b.y-58.)/3.6,2.))*smoothstep(4.,8.,x);transformed+=vec3(s*.5,1.5,1.3)*jo*k;                               // pommettes
+  float m=clamp((my+.45-b.y)/1.95,0.,1.)*ouvre*smoothstep(1.02,.0,t)*step(48.,b.z);transformed.y-=m*6.6;transformed.z-=m*2.6;transformed.x*=1.-m*.10;}`);
 // Oreilles en cornet
 for(const s of[-1,1]){const p=[],ix=[],al=[],qu=[],K=18,L=14;for(let i=0;i<=L;i++)for(let j=0;j<=K;j++){const t=i/L,u=j/K*2-1,w=5.4*C.ol*Math.pow(1-t,.74)*(1+.30*Math.sin(t*3.14))+.02,th=u*1.4,sx=Math.sin(th)*w,f=-Math.cos(th)*w*.72;const pli=C.casse&&s>0?Math.max(0,t-.52):0;p.push(s*(8.2+C.oe*t+pli*7+sx*.95+f*.31),69.5+C.oh*(t-pli*1.75)-Math.abs(u)*(1-t)*1.5-(u*.95+.3)*(1-t)*2.4,46.5-2.5*t+pli*9-sx*.31+f*.95);al.push(1+t*254);qu.push((u+1)*127.5)}
  for(let i=0;i<L;i++)for(let j=0;j<K;j++){const a=i*(K+1)+j;ix.push(a,a+1,a+K+1,a+1,a+K+2,a+K+1)}
