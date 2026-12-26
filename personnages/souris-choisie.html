@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>La souris</title>
-<meta name="claude:search" content="Étude de personnage 3D : la petite souris menue en salopette bleue, tête ronde, profil en pente douce du front au nez, grands yeux candides, façon gouache. On la fait tourner au doigt et on cadre la tête ou le corps.">
+<meta name="claude:search" content="Étude de personnage 3D : la petite souris menue en salopette bleue et longue écharpe rouge, tête ronde, profil en pente douce du front au nez, grands yeux candides, façon gouache. On la fait tourner au doigt et on cadre la tête ou le corps.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
 <style>
@@ -25,7 +25,7 @@ nav{position:absolute;bottom:0;left:0;right:0;padding:6px 0 14px;background:#cdd
 <main><h1>La souris</h1><p id="aide">Je dessine les souris…</p><div id="planche"></div>
 </main>
 <div id="grand" hidden><canvas id="vue" aria-label="Souris en 3D : glisse pour tourner, pince pour zoomer"></canvas><header><div><b id="nom"></b><span id="mot"></span></div><button id="retour" hidden>Toutes</button></header>
-<nav><button id="avant" hidden aria-label="Souris précédente">←</button><button id="face">Face</button><button id="profil">Profil</button><button id="malin" aria-pressed="true">Tête</button><button id="joie" aria-pressed="false">Corps</button><button id="apres" hidden aria-label="Souris suivante">→</button></nav></div>
+<nav><button id="avant" hidden aria-label="Souris précédente">←</button><button id="face">Face</button><button id="profil">Profil</button><button id="dos">Dos</button><button id="malin" aria-pressed="true">Tête</button><button id="joie" aria-pressed="false">Corps</button><button id="apres" hidden aria-label="Souris suivante">→</button></nav></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
 <script src="peinture.js"></script><script src="souris-tete.js"></script><script src="souris-corps-choisi.js"></script><script src="souris.js"></script><script src="souris-choisie.js"></script>
 <script>
@@ -38,7 +38,7 @@ const taille=()=>{r.setPixelRatio(Math.min(devicePixelRatio,3));r.setClearColor(
 const ouvrir=i=>{n=0;const t=VARIANTES[n];poser(n);humeur(0);ek=0;$('nom').textContent=t.nom;$('mot').textContent=t.mot;if(!ouvert){a=.6;h=.06;z=1}ouvert=true;$('grand').hidden=false;document.body.style.overflow='hidden';taille()};
 const humeur=k=>{joie=k;$('joie').setAttribute('aria-pressed',!k);$('malin').setAttribute('aria-pressed',!!k)};
 const fermer=()=>{ouvert=false;$('grand').hidden=true;document.body.style.overflow=''};
-$('retour').onclick=fermer;$('avant').onclick=()=>ouvrir(n-1);$('apres').onclick=()=>ouvrir(n+1);$('face').onclick=()=>{a=0;h=.06;va=0};$('profil').onclick=()=>{a=1.45;h=.04;va=0};$('joie').onclick=()=>humeur(0);$('malin').onclick=()=>humeur(1);
+$('retour').onclick=fermer;$('avant').onclick=()=>ouvrir(n-1);$('apres').onclick=()=>ouvrir(n+1);$('face').onclick=()=>{a=0;h=.06;va=0};$('profil').onclick=()=>{a=1.45;h=.04;va=0};$('dos').onclick=()=>{a=2.75;h=.04;va=0;humeur(0)};$('joie').onclick=()=>humeur(0);$('malin').onclick=()=>humeur(1);
 addEventListener('resize',()=>ouvert&&taille());addEventListener('keydown',e=>{if(ouvert){if(e.key==='ArrowLeft')ouvrir(n-1);if(e.key==='ArrowRight')ouvrir(n+1)}});
 const pt=new Map();let ec=0;vue.addEventListener('pointerdown',e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);try{vue.setPointerCapture(e.pointerId)}catch{}ec=0});
 vue.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;if(pt.size===1){va=-(e.clientX-p[0])*.008;a+=va;h=Math.max(-.3,Math.min(1.2,h+(e.clientY-p[1])*.006))}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===2){const[q,w]=[...pt.values()],d=Math.hypot(q[0]-w[0],q[1]-w[1]);if(ec)z=Math.max(.5,Math.min(3,z*ec/d));ec=d}});
