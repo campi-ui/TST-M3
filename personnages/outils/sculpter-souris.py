@@ -77,15 +77,16 @@ T=[B,
    dict(B,cr=(9.1,8.0,7.5),jx=5.9,ex=4.5,ey=30.4,W=2.45,H=3.1),
    dict(B,ex=4.7,ey=30.4,W=2.6,H=3.2),
    dict(B,cr=(10.2,9.4,8.3),jx=5.9,mz=1.1,my=25.7,ex=5.0,ey=30.2,W=3.2,H=4.05),
-   dict(cr=(9.7,10.5,10.2),jx=5.6,jy=27.4,jr=(4.6,4.2,5.6),me=1.0,mz=7.3,my=25.9,ex=4.95,ey=30.6,W=3.15,H=4.0,bombe=1)]                # Les yeux ronds, crâne regonflé
+   dict(cr=(9.7,10.5,10.2),jx=5.6,jy=27.4,jr=(4.6,4.2,5.6),me=1.0,mz=0,my=25.9,ex=4.95,ey=30.6,W=3.15,H=4.0,bombe=1)]                # Les yeux ronds, crâne regonflé, visage lisse sans museau
 TT=[]
 for t in T:
     cx,cy,cz=t['cr'];ze=cz*np.sqrt(1-(t['ex']/cx)**2-((t['ey']-31)/cy)**2);zn=6.6+t['mz']
     def f(p):
         q=sy(p,.12);d=u(4.5,ell(q,(0,31,0),t['cr']),ell(q,(t['jx'],t['jy'],.6),t['jr']));d=u(4.2,d,ell(q,(0,25.4,1.2),(5.2,3.6,4.8)))
-        d=u(2.6,d,cap(q,(0,24.5,.3),(0,20.6,0),2.5,1.7));d=u(3.0,d,ell(q,(0,t['my'],zn-3.2),(3.3,2.7,3.2)) if 'bombe' not in t else cap(q,(0,t['my']+.4,5.5),(0,t['my']+.25,zn-1.9),3.5,1.95))
+        d=u(2.6,d,cap(q,(0,24.5,.3),(0,20.6,0),2.5,1.7));d=d if 'bombe' in t else u(3.0,d,ell(q,(0,t['my'],zn-3.2),(3.3,2.7,3.2)))
         pj=cap(q,(t['jx']+2.8,t['jy']-.2,.8),(t['jx']+5.6,t['jy']+.9,-.6),1.5,.2);d=u(1.2,d,pj,cap(q,(t['jx']+2.4,t['jy']-1.5,.8),(t['jx']+4.7,t['jy']-1.6,-.4),1.3,.2))     # deux pointes de poil par joue
         return u(1.2,d,ell(q,(t['ex'],t['ey'],ze-(3.05 if 'bombe' in t else 1.1)),(t['W']*1.18,t['H']*1.14,3.3 if 'bombe' in t else 1.75)))
+    if 'bombe' in t:z=np.linspace(4,14,2001);zn=round(float(z[np.argmax(f(np.stack([z*0,z*0+t['my'],z],-1))>0)]),2)   # visage lisse : le nez se pose sur la peau
     def poil(v,t=t,zn=zn):
         q=np.abs(v[:,0]);e=np.hypot((q-t['ex'])/(t['W']+.55),(v[:,1]-t['ey'])/(t['H']+.55));oe=np.where(v[:,2]>2,S(1.0,1.2,e),1);mu=S(1.6,4.6,np.linalg.norm(v-np.array([0,t['my']-.2,zn]),axis=1));return oe*mu*S(20.8,22.6,v[:,1])
     o=sculpte(f,(-15.5,19.4,-11),(15.5,43.5,zn+3),.36,poil=poil);o.update(zn=zn,my=t['my'],ex=t['ex'],ey=t['ey'],W=t['W'],H=t['H'],ze=round(float(ze),2));TT.append(o)
@@ -95,4 +96,5 @@ J=lambda o:json.dumps(o,separators=(',',':'))
 ecrit('souris-modele.js','window.TETES_SOURIS='+J(TT[:6]))                    # les six têtes
 ecrit('souris-tete.js','window.TETES_SOURIS={6:'+J(TT[6])+'}')            # la tête retenue : Les yeux ronds, crâne regonflé
 ecrit('souris-corps.js','window.CORPS_SOURIS='+J(CC[:6]))
+ecrit('souris-corps-choisi.js','window.CORPS_SOURIS='+J(CC[9:10]))       # le corps retenu : La petite brindille
 ecrit('souris-fines.js','window.CORPS_SOURIS='+J(CC[6:]))

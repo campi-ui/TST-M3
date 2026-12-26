@@ -55,7 +55,7 @@ const sensTete=(p,f)=>{f.set(p.x*1.1,p.y-MY-1,(p.z-ZN)*.9).normalize();const k=M
 piece(boite,pousser(G,{pas:.17,l:1.15,la:.32,leve:.22,sens:sensTete}),peindre,VISAGE);
 {const P=G.attributes.position.array,surf=(x,y)=>{let z=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x)<.4&&Math.abs(P[i+1]-y)<.4)z=Math.max(z,P[i+2]);return z};
  // Tout petit nez, moustaches blanches
- const n=new T.SphereGeometry(1,28,20);n.scale(.72,.46,.5);piece(boite,n,'if(length((b.xy-vec2(-.2,.18))/vec2(.24,.1))<1.&&b.z>0.)return vec3(.78,.50,.42);return vec3(.36,.13,.12);').position.set(0,MY+.95,surf(0,MY+.95)+.12);
+ const n=new T.SphereGeometry(1,28,20);n.scale(.72,.46,C.tete===6?.30:.5);piece(boite,n,'if(length((b.xy-vec2(-.2,.18))/vec2(.24,.1))<1.&&b.z>0.)return vec3(.78,.50,.42);return vec3(.36,.13,.12);').position.set(0,MY+.95,surf(0,MY+.95)+(C.tete===6?.02:.12));
  for(const s of[-1,1]){
   for(let k=0;k<3;k++){const y=MY+.5-k*.85,x=3.1+k*.1,z=surf(s*x,y)-.1,a=.14-k*.26,L=[[s*x,y,z],[s*(x+4.6),y+a*4.6+.7,z+.6],[s*(x+9.6-k*.7),y+a*9.6-.2,z-1.6]].map(p=>V(...p)),cu=new T.QuadraticBezierCurve3(...L),w=new T.TubeGeometry(cu,18,1,5),p=w.attributes.position;for(let i=0;i<=18;i++)for(let j=0;j<=5;j++){const m=i*6+j,c=cu.getPointAt(i/18),r=.13*(1-i/18*.75);p.setXYZ(m,c.x+(p.getX(m)-c.x)*r,c.y+(p.getY(m)-c.y)*r,c.z+(p.getZ(m)-c.z)*r)}piece(boite,w,'return vec3(1.,.985,.94);')}}}
 // Oreilles : coupes rondes, rose dedans, pelage dehors
