@@ -31,8 +31,17 @@ CORPS=[A0,
    dict(A0,b1=(9.6,6.0,5.0,5.3),b2=(14.8,3.1,3.8,2.6),lx=(2.7,3.3),lr=(3.1,2.65),yc=1.7,yw=11.4,yb=16.0,yt=17.9,bw=2.7,sx=1.85,ep=(2.1,16.9,0),co=(6.0,13.6,.5),po=(8.7,11.2,2.0),ab=1.0),                # poire
    dict(A0,b1=(8.7,4.4,3.9,4.1),b2=(11.5,3.8,2.9,3.1),lx=(2.2,2.8),lr=(2.15,1.9),yc=2.6,yw=9.2,yb=12.8,yt=14.2,bw=2.8,sx=2.05,ep=(2.6,13.1,0),co=(5.4,11.1,.4),po=(7.2,9.6,1.7),ab=1.08,pk=.85),          # bout de chou
    dict(A0,b1=(11.6,4.8,4.6,4.3),lx=(2.7,3.75),lr=(2.7,3.1),yc=1.0,yw=12.6,yb=17.0,bw=3.4,sx=2.3,amp=1.05,pk=1.12)]                                                                                         # trop grande salopette
+# Deuxième série, dans la direction de « La brindille ». jr rayon des pattes, pf taille des pieds, mn taille des mains
+F0=CORPS[2]
+FINES=[F0,
+   dict(F0,b1=(17.6,2.8,3.1,2.6),b2=(20.2,2.6,2.5,2.2),yw=17.8,yb=21.3,yc=11.6,yt=22.8,lx=(1.5,2.1),lr=(1.55,1.4),ep=(1.8,21.6,0),co=(4.6,18.0,.2),po=(6.5,14.6,1.4),ab=.8,pk=.75,bw=2.15,sx=1.5,jr=.68),   # sauterelle
+   dict(F0,b1=(14.6,2.35,3.8,2.2),b2=(17.8,2.15,2.7,1.9),yw=14.4,yb=18.4,yc=6.6,yt=20.4,lx=(1.15,1.95),lr=(1.3,1.15),ep=(1.4,19.2,0),co=(4.4,15.8,.1),po=(6.2,12.4,1.2),ab=.60,pk=.62,bw=1.75,sx=1.2,jr=.52,pf=1.1), # fil
+   dict(F0,b1=(10.6,3.1,3.1,2.8),b2=(13.2,2.75,2.5,2.25),yw=10.8,yb=14.3,yc=5.0,yt=15.6,lx=(1.6,2.25),lr=(1.7,1.5),ep=(1.9,14.5,0),co=(4.6,12.0,.2),po=(6.3,9.6,1.4),pk=.75,bw=2.25,sx=1.55,jr=.72),          # petite
+   dict(F0,yc=6.8,co=(4.9,13.6,-.5),po=(6.9,8.2,1.5),ab=.78,mn=1.3,pf=1.18,jr=.72),                                                                                                                  # longs bras
+   dict(F0,b1=(13.8,3.3,3.3,3.0),b2=(17.0,2.7,2.7,2.2),yw=14.6,yb=18.2,yc=6.9,yt=19.7,lx=(1.9,2.95),lr=(2.1,2.45),amp=.75,jr=.68)]                                                                    # cloche
 CC=[]
-for c in CORPS:
+for c in CORPS+FINES:
+    JR,PF,MN=c.get('jr',.82),c.get('pf',1),c.get('mn',1)
     EP,CO,PO=c['ep'],c['co'],c['po'];lx,lr,yc,yw,yb=c['lx'],c['lr'],c['yc'],c['yw'],c['yb'];amp=c['amp'];pk=c['pk'];l1=lx[1];R=lr[1]
     def torse(p):return u(2.5,ell(p,(0,c['b1'][0],0),c['b1'][1:]),ell(p,(0,c['b2'][0],0),c['b2'][1:]),cap(p,(0,c['b2'][0]+1.8,0),(0,c['yt']+5,0),1.9,1.7))
     def jambe(p):return cap(sy(p),(lx[0],yw-2.5,.0),(l1,yc,.1),*lr)
@@ -46,19 +55,19 @@ for c in CORPS:
         creux=np.maximum(cap(q,(l1,yc-1.7,.1),(l1,yc+1.5,.1),R-.15,R-.3),p[...,1]-yc-1.7)
         po=np.maximum.reduce([np.abs(p[...,0])-1.55*pk,np.abs(p[...,1]-yw-1.3*pk)-1.2*pk,t-amp-.26,-p[...,2]])
         return np.maximum(u(.22,d,rev,po),-creux)
-    o=dict(corps=sculpte(torse,(-7.5,3,-7),(7.5,25.5,7),.36,poil=lambda v:S(.15,.7,zone(v))*S(c['yt']+6,c['yt']+3,v[:,1])))
+    o=dict(corps=sculpte(torse,(-7.5,3,-7),(7.5,c['yt']+6.5,7),.36,poil=lambda v:S(.15,.7,zone(v))*S(c['yt']+6,c['yt']+3,v[:,1])))
     o['salo']=sculpte(tissu,(-8.6,.0,-7.6),(8.6,c['yt']+3.5,7.6),.24,qu=lambda v:np.where(v[:,1]<yw-4.2,1,-zone(v)/2.0))
     ab=c['ab']
     def bras(p):return u(1.0,cap(p,EP,CO,ab*1.2,ab),cap(p,CO,PO,ab,.78))
     def main(p):
-        p=p-np.array(PO)+np.array([8.9,11.4,1.7]);m=ell(p,(9.5,10.9,2.1),(1.05,.95,.8));D=[((9.9,10.7,2.2),(11.7,10.5,2.9)),((9.8,10.5,2.1),(11.0,9.2,2.6)),((9.3,11.3,2.4),(9.9,12.6,3.2))]
-        return u(.4,m,*[cap(p,a,b,.48,.36) for a,b in D])
-    X=PO[0];o['bras']=sculpte(lambda p:u(.6,bras(p),main(p)),(-.5,PO[1]-4,-3),(X+4.6,EP[1]+3,PO[2]+3.4),.22,poil=lambda v:S(X+.5,X-1.3,v[:,0])*.9,qu=lambda v:S(X-.7,X+.7,v[:,0]))
+        p=(p-np.array(PO))/MN+np.array([8.9,11.4,1.7]);m=ell(p,(9.5,10.9,2.1),(1.05,.95,.8));D=[((9.9,10.7,2.2),(11.7,10.5,2.9)),((9.8,10.5,2.1),(11.0,9.2,2.6)),((9.3,11.3,2.4),(9.9,12.6,3.2))]
+        return MN*u(.4,m,*[cap(p,a,b,.48,.36) for a,b in D])
+    X=PO[0];o['bras']=sculpte(lambda p:u(.6,bras(p),main(p)),(-.5,PO[1]-4*MN,-3),(X+4.6*MN,EP[1]+3,PO[2]+3.4*MN),.22,poil=lambda v:S(X+.5,X-1.3,v[:,0])*.9,qu=lambda v:S(X-.7,X+.7,v[:,0]))
     def pied(p):
-        q=p-np.array([l1,0,0]);a=.22;x=q[...,0]*np.cos(a)-q[...,2]*np.sin(a);z=q[...,0]*np.sin(a)+q[...,2]*np.cos(a);q=np.stack([x,p[...,1],z],-1)
-        d=u(.9,cap(q,(0,.75,0),(0,yc+2.2,0),.78,.85),ell(q,(0,.72,1.7),(1.15,.72,2.5)))
-        return np.maximum(u(.35,d,*[cap(q,(k*.65,.6,3.4),(k*.95,.5,4.7-abs(k)*.4),.48,.42) for k in(-1,0,1)]),.08-p[...,1])
-    o['pied']=sculpte(pied,(l1-2.6,-.3,-2.5),(l1+3.8,yc+3.6,6.5),.2)
+        q=p-np.array([l1,0,0]);a=.22;x=q[...,0]*np.cos(a)-q[...,2]*np.sin(a);z=q[...,0]*np.sin(a)+q[...,2]*np.cos(a);q=np.stack([x,p[...,1],z],-1)/PF
+        d=u(.9,cap(q,(0,.75,0),(0,(yc+2.2)/PF,0),JR/PF*.96,JR/PF),ell(q,(0,.72,1.7),(1.15,.72,2.5)))
+        return np.maximum(PF*u(.35,d,*[cap(q,(k*.65,.6,3.4),(k*.95,.5,4.7-abs(k)*.4),.48,.42) for k in(-1,0,1)]),.08-p[...,1])
+    o['pied']=sculpte(pied,(l1-2.9,-.3,-2.7),(l1+4.2,yc+3.6,7.2),.2)
     o.update(yc=yc,yw=yw,yb=yb,yt=c['yt'],bw=c['bw'],sx=c['sx'],pk=pk,lx=l1,ep=EP,yq=c['b1'][0]-3.4,zq=-c['b1'][3]+.6);CC.append(o)
 # Têtes : larges aux joues, elles s'affinent vers le cou. cr crâne, jx/jy/jr joues, me menton, mz avancée du museau, ex/ey/W/H yeux
 B=dict(cr=(9.7,8.5,7.9),jx=6.3,jy=27.4,jr=(4.6,3.5,4.9),me=1.0,mz=1.6,my=26.4,ex=4.75,ey=30.6,W=2.55,H=3.25)
@@ -67,21 +76,23 @@ T=[B,
    dict(B,cr=(9.3,8.9,7.9),jx=5.6,mz=3.6,my=26.0,ex=4.6,ey=30.9,W=2.4,H=3.2),
    dict(B,cr=(9.1,8.0,7.5),jx=5.9,ex=4.5,ey=30.4,W=2.45,H=3.1),
    dict(B,ex=4.7,ey=30.4,W=2.6,H=3.2),
-   dict(B,cr=(10.2,9.4,8.3),jx=5.9,mz=1.1,my=25.7,ex=5.0,ey=30.2,W=3.2,H=4.05)]
+   dict(B,cr=(10.2,9.4,8.3),jx=5.9,mz=1.1,my=25.7,ex=5.0,ey=30.2,W=3.2,H=4.05),
+   dict(cr=(9.7,10.5,10.2),jx=5.6,jy=27.4,jr=(4.6,4.2,5.6),me=1.0,mz=7.3,my=25.9,ex=4.95,ey=30.6,W=3.15,H=4.0,bombe=1)]                # Les yeux ronds, crâne regonflé
 TT=[]
 for t in T:
     cx,cy,cz=t['cr'];ze=cz*np.sqrt(1-(t['ex']/cx)**2-((t['ey']-31)/cy)**2);zn=6.6+t['mz']
     def f(p):
         q=sy(p,.12);d=u(4.5,ell(q,(0,31,0),t['cr']),ell(q,(t['jx'],t['jy'],.6),t['jr']));d=u(4.2,d,ell(q,(0,25.4,1.2),(5.2,3.6,4.8)))
-        d=u(2.6,d,cap(q,(0,24.5,.3),(0,20.6,0),2.5,1.7));d=u(3.0,d,ell(q,(0,t['my'],zn-3.2),(3.3,2.7,3.2)))
+        d=u(2.6,d,cap(q,(0,24.5,.3),(0,20.6,0),2.5,1.7));d=u(3.0,d,ell(q,(0,t['my'],zn-3.2),(3.3,2.7,3.2)) if 'bombe' not in t else cap(q,(0,t['my']+.4,5.5),(0,t['my']+.25,zn-1.9),3.5,1.95))
         pj=cap(q,(t['jx']+2.8,t['jy']-.2,.8),(t['jx']+5.6,t['jy']+.9,-.6),1.5,.2);d=u(1.2,d,pj,cap(q,(t['jx']+2.4,t['jy']-1.5,.8),(t['jx']+4.7,t['jy']-1.6,-.4),1.3,.2))     # deux pointes de poil par joue
-        return u(1.2,d,ell(q,(t['ex'],t['ey'],ze-1.1),(t['W']*1.15,t['H']*1.12,1.75)))
+        return u(1.2,d,ell(q,(t['ex'],t['ey'],ze-(3.05 if 'bombe' in t else 1.1)),(t['W']*1.18,t['H']*1.14,3.3 if 'bombe' in t else 1.75)))
     def poil(v,t=t,zn=zn):
         q=np.abs(v[:,0]);e=np.hypot((q-t['ex'])/(t['W']+.55),(v[:,1]-t['ey'])/(t['H']+.55));oe=np.where(v[:,2]>2,S(1.0,1.2,e),1);mu=S(1.6,4.6,np.linalg.norm(v-np.array([0,t['my']-.2,zn]),axis=1));return oe*mu*S(20.8,22.6,v[:,1])
-    o=sculpte(f,(-15.5,19.4,-9.5),(15.5,41.5,zn+3),.36,poil=poil);o.update(zn=zn,my=t['my'],ex=t['ex'],ey=t['ey'],W=t['W'],H=t['H'],ze=round(float(ze),2));TT.append(o)
+    o=sculpte(f,(-15.5,19.4,-11),(15.5,43.5,zn+3),.36,poil=poil);o.update(zn=zn,my=t['my'],ex=t['ex'],ey=t['ey'],W=t['W'],H=t['H'],ze=round(float(ze),2));TT.append(o)
 def ecrit(nom,js):
     s='// La souris, sculptée pour ce projet (outils/sculpter-souris.py)\n'+js+';\n';open('/home/user/TST-M3/personnages/'+nom,'w').write(s);print(nom,len(s)//1024,'Ko')
 J=lambda o:json.dumps(o,separators=(',',':'))
-ecrit('souris-modele.js','window.TETES_SOURIS='+J(TT))                    # les six têtes
-ecrit('souris-tete.js','window.TETES_SOURIS={5:'+J(TT[5])+'}')            # la tête retenue : Les yeux ronds
-ecrit('souris-corps.js','window.CORPS_SOURIS='+J(CC))
+ecrit('souris-modele.js','window.TETES_SOURIS='+J(TT[:6]))                    # les six têtes
+ecrit('souris-tete.js','window.TETES_SOURIS={6:'+J(TT[6])+'}')            # la tête retenue : Les yeux ronds, crâne regonflé
+ecrit('souris-corps.js','window.CORPS_SOURIS='+J(CC[:6]))
+ecrit('souris-fines.js','window.CORPS_SOURIS='+J(CC[6:]))
