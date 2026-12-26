@@ -36,26 +36,29 @@ F0=CORPS[2]
 FINES=[F0,
    dict(F0,b1=(17.6,2.8,3.1,2.6),b2=(20.2,2.6,2.5,2.2),yw=17.8,yb=21.3,yc=11.6,yt=22.8,lx=(1.5,2.1),lr=(1.55,1.4),ep=(1.8,21.6,0),co=(4.6,18.0,.2),po=(6.5,14.6,1.4),ab=.8,pk=.75,bw=2.15,sx=1.5,jr=.68),   # sauterelle
    dict(F0,b1=(14.6,2.35,3.8,2.2),b2=(17.8,2.15,2.7,1.9),yw=14.4,yb=18.4,yc=6.6,yt=20.4,lx=(1.15,1.95),lr=(1.3,1.15),ep=(1.4,19.2,0),co=(4.4,15.8,.1),po=(6.2,12.4,1.2),ab=.60,pk=.62,bw=1.75,sx=1.2,jr=.52,pf=1.1), # fil
-   dict(F0,b1=(10.6,3.1,3.1,2.8),b2=(13.2,2.75,2.5,2.25),yw=10.8,yb=14.3,yc=5.0,yt=15.6,lx=(1.6,2.25),lr=(1.7,1.5),ep=(1.9,14.5,0),co=(4.6,12.0,.2),po=(6.3,9.6,1.4),pk=.75,bw=2.25,sx=1.55,jr=.72),          # petite
+   dict(F0,b1=(10.6,3.1,3.1,2.8),b2=(13.2,2.75,2.5,2.25),yw=10.8,yb=14.3,yc=5.0,yt=15.6,lx=(1.6,2.25),lr=(1.7,1.5),ep=(1.9,14.5,0),co=(4.6,12.0,.2),po=(6.3,9.6,1.4),pk=.75,bw=2.3,sx=1.85,jr=.72,nk=3.1),   # petite, nk : hauteur de cou ajoutée
    dict(F0,yc=6.8,co=(4.9,13.6,-.5),po=(6.9,8.2,1.5),ab=.78,mn=1.3,pf=1.18,jr=.72),                                                                                                                  # longs bras
    dict(F0,b1=(13.8,3.3,3.3,3.0),b2=(17.0,2.7,2.7,2.2),yw=14.6,yb=18.2,yc=6.9,yt=19.7,lx=(1.9,2.95),lr=(2.1,2.45),amp=.75,jr=.68)]                                                                    # cloche
 CC=[]
 for c in CORPS+FINES:
-    JR,PF,MN=c.get('jr',.82),c.get('pf',1),c.get('mn',1)
+    NK=c.get('nk',0);JR,PF,MN=c.get('jr',.82),c.get('pf',1),c.get('mn',1)
     EP,CO,PO=c['ep'],c['co'],c['po'];lx,lr,yc,yw,yb=c['lx'],c['lr'],c['yc'],c['yw'],c['yb'];amp=c['amp'];pk=c['pk'];l1=lx[1];R=lr[1]
-    def torse(p):return u(2.5,ell(p,(0,c['b1'][0],0),c['b1'][1:]),ell(p,(0,c['b2'][0],0),c['b2'][1:]),cap(p,(0,c['b2'][0]+1.8,0),(0,c['yt']+5,0),1.9,1.7))
+    def epaules(p):return u(2.5,ell(p,(0,c['b1'][0],0),c['b1'][1:]),ell(p,(0,c['b2'][0],0),c['b2'][1:]))
+    def torse(p):
+        if NK:return u(1.1,epaules(p),cap(p,(0,c['b2'][0],0),(0,c['yt']+5+NK,.1),1.6,1.4))                       # vrai cou, dégagé des épaules
+        return u(2.5,ell(p,(0,c['b1'][0],0),c['b1'][1:]),ell(p,(0,c['b2'][0],0),c['b2'][1:]),cap(p,(0,c['b2'][0]+1.8,0),(0,c['yt']+5+NK,0),1.9,1.7))
     def jambe(p):return cap(sy(p),(lx[0],yw-2.5,.0),(l1,yc,.1),*lr)
     def zone(p): # < 0 là où il y a du tissu
         x=np.abs(p[...,0]);y=p[...,1];z=p[...,2]
         bas=y-yw-.2*np.cos(p[...,0]*.6);bav=np.maximum.reduce([x-c['bw']+(y-yw-.6)*.16,y-yb,.3-z]);bre=np.maximum(np.abs(x-c['sx']-.08*(yb+1.4-y))-.62*min(1,pk+.1),yw-.9-y)
         return u(.6,bas,bav,bre)
     def tissu(p):
-        t=torse(p);co=np.maximum.reduce([t-amp,zone(p),yc+1.9-p[...,1]]);j=np.maximum(jambe(p)-.3,yc-p[...,1]);d=u(.8,co,j)
+        t=epaules(p) if NK else torse(p);co=np.maximum.reduce([t-amp,zone(p),yc+1.9-p[...,1]]);j=np.maximum(jambe(p)-.3,yc-p[...,1]);d=u(.8,co,j)
         q=sy(p);r=np.hypot(q[...,0]-l1,q[...,2]-.1);rev=np.maximum(np.abs(r-R-.15)-.30,np.abs(p[...,1]-yc-.55)-.72)-.18
         creux=np.maximum(cap(q,(l1,yc-1.7,.1),(l1,yc+1.5,.1),R-.15,R-.3),p[...,1]-yc-1.7)
         po=np.maximum.reduce([np.abs(p[...,0])-1.55*pk,np.abs(p[...,1]-yw-1.3*pk)-1.2*pk,t-amp-.26,-p[...,2]])
         return np.maximum(u(.22,d,rev,po),-creux)
-    o=dict(corps=sculpte(torse,(-7.5,3,-7),(7.5,c['yt']+6.5,7),.36,poil=lambda v:S(.15,.7,zone(v))*S(c['yt']+6,c['yt']+3,v[:,1])))
+    o=dict(corps=sculpte(torse,(-7.5,3,-7),(7.5,c['yt']+6.5+NK,7),.36,poil=lambda v:S(.15,.7,zone(v))*S(c['yt']+6+NK,c['yt']+3+NK,v[:,1])))
     o['salo']=sculpte(tissu,(-8.6,.0,-7.6),(8.6,c['yt']+3.5,7.6),.24,qu=lambda v:np.where(v[:,1]<yw-4.2,1,-zone(v)/2.0))
     ab=c['ab']
     def bras(p):return u(1.0,cap(p,EP,CO,ab*1.2,ab),cap(p,CO,PO,ab,.78))
@@ -68,7 +71,7 @@ for c in CORPS+FINES:
         d=u(.9,cap(q,(0,.75,0),(0,(yc+2.2)/PF,0),JR/PF*.96,JR/PF),ell(q,(0,.72,1.7),(1.15,.72,2.5)))
         return np.maximum(PF*u(.35,d,*[cap(q,(k*.65,.6,3.4),(k*.95,.5,4.7-abs(k)*.4),.48,.42) for k in(-1,0,1)]),.08-p[...,1])
     o['pied']=sculpte(pied,(l1-2.9,-.3,-2.7),(l1+4.2,yc+3.6,7.2),.2)
-    o.update(yc=yc,yw=yw,yb=yb,yt=c['yt'],bw=c['bw'],sx=c['sx'],pk=pk,lx=l1,ep=EP,yq=c['b1'][0]-3.4,zq=-c['b1'][3]+.6);CC.append(o)
+    o.update(nk=NK,yc=yc,yw=yw,yb=yb,yt=c['yt'],bw=c['bw'],sx=c['sx'],pk=pk,lx=l1,ep=EP,yq=c['b1'][0]-3.4,zq=-c['b1'][3]+.6);CC.append(o)
 # Têtes : larges aux joues, elles s'affinent vers le cou. cr crâne, jx/jy/jr joues, me menton, mz avancée du museau, ex/ey/W/H yeux
 B=dict(cr=(9.7,8.5,7.9),jx=6.3,jy=27.4,jr=(4.6,3.5,4.9),me=1.0,mz=1.6,my=26.4,ex=4.75,ey=30.6,W=2.55,H=3.25)
 T=[B,
