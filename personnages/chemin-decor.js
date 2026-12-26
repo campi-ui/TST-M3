@@ -25,7 +25,11 @@ ${COULOIR}varying float vF;uniform float temps,passe;uniform mat4 mS;attribute v
  #ifdef USE_INSTANCING
   M=modelMatrix*instanceMatrix;vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vH=fract(sin(dot(o.xz,vec2(12.99,78.23)))*43758.5);if(passe<.5)p*=1.-couloir((modelMatrix*vec4(o,1.)).xyz+vec3(0.,BORD*.3,0.),BORD);
  #endif
-  vec4 w=M*vec4(p,1.);vec3 q=w.xyz;w.x+=(sin(temps*1.5+q.x*.05+q.z*.04)+.5*sin(temps*3.1+q.z*.13))*dat.x;w.z+=sin(temps*1.9+q.x*.07)*dat.x*.6;
+  vec4 w=M*vec4(p,1.);vec3 q=w.xyz;
+ #if !defined(SOL)&&!defined(TRONC)
+  w.x+=(sin(temps*1.5+q.x*.05+q.z*.04)+.5*sin(temps*3.1+q.z*.13))*dat.x;w.z+=sin(temps*1.9+q.x*.07)*dat.x*.6;   // le vent : seulement ce qui pousse, jamais le sol ni les arbres
+ #endif
+
   vM=w.xyz;vL=(M*vec4(p,1.)).xyz-vec3(modelMatrix[3].xyz);vC=col;vD=dat;vN=normalize(mat3(M)*n);vF=0.;
  #ifdef TRONC
  vF=couloir(vec3(modelMatrix[3].x,cible.y,modelMatrix[3].z),TRONC);
