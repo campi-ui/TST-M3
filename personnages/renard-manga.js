@@ -4,7 +4,7 @@ window.STYLES=[
 {nom:'Le costaud',mot:'Grosse mâchoire carrée de chien, regard posé',W:2.7,H:2.8,ey:61.8,ex:6.6,pente:.05,oh:12.5,ol:1.35,oe:6,t:1.2},
 {nom:'Le héros',mot:'Mèche et joues en pointes, yeux ovales',W:3.5,H:3.0,ey:62.0,ex:6.9,pente:.14,oh:22,ol:1.15,oe:4.5}];
 window.creerManga=no=>{
-const{T,lire,matiere}=Peinture,C=STYLES[no],M=TETES3D[no],R=creerRenard(),os=R.os,f1=v=>(+v).toFixed(3);
+const{T,lire,matiere}=Peinture,C=STYLES[no],M=TETES3D[C.tete??no],R=creerRenard(),os=R.os,f1=v=>(+v).toFixed(3);
 const E={clin:R.E.clin,joie:R.E.joie,malin:{value:0},regard:{value:new T.Vector2()}},B=(a,k,n)=>new T.BufferAttribute(a,k,n),c100=s=>Float32Array.from(lire(s,Int16Array),v=>v/100);
 // Retire l'ancienne tête : pièces, puis triangles du corps portés par l'os 6
 while(os[6].children.length){const o=os[6].children[0];o.traverse(q=>{if(q.isMesh){q.geometry.dispose();q.material.dispose()}});os[6].remove(o)}
@@ -16,7 +16,7 @@ const g=new T.BufferGeometry();g.setAttribute('position',B(c100(M.pos),3));g.set
 const ZN=M.zn;
 piece(g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=vec3(.955,.49,.075);float x=abs(b.x),s=sign(b.x),bord=(n3(b*.55)-.5)*3.2+(n3(b*1.7)-.5)*1.8,a=al<0.?.5:al;
   vec3 c=mix(orange,vec3(.985,.60,.17),step(.8,a)*.75);c=mix(c,vec3(.80,.37,.06),step(a,.16)*.75);
-  c=mix(c,vec3(.80,.36,.055),step(74.8,b.y+bord*.3)*.55); // mèche plus foncée
+  ${C.houpette?'':'c=mix(c,vec3(.80,.36,.055),step(74.8,b.y+bord*.3)*.55);'} // mèche plus foncée
   // Masque clair : museau, joues, mâchoire ; l'orange descend en pointe sur le nez
   float pont=2.6+max(0.,64.-b.z)*.42,li=b.z>57.?(x>pont+bord*.18||b.y<57.4?57.6+min(x-pont,3.)*.45-max(0.,b.z-62.)*.05:-9.):57.8-(57.-b.z)*.16;if(b.z<50.)li-=(50.-b.z)*.25;
   if(b.y<li+bord*.32)c=pale*(a<.3?.90:a>.8?1.05:1.);
@@ -45,4 +45,5 @@ for(const s of[-1,1]){const p=[],ix=[],al=[],qu=[],K=18,L=14;for(let i=0;i<=L;i+
 // Truffe
 {const g=new T.SphereGeometry(1,36,26),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const l=y>0?1:1+y*.5;x*=2.7*l;z*=1.7;y=y>0?y*1.25:y*1.8;for(const s of[-1,1]){const d=Math.hypot((x-s*1.25)/.62,(y+.10)/.5);if(z>0&&d<1.5)z-=.38*Math.exp(-d*d*1.6)}p.setXYZ(i,x,y,z)}g.computeVertexNormals();
 const o=piece(g,`float x=abs(b.x);vec2 q=vec2(x-1.25,b.y+.10);q=mat2(.82,.57,-.57,.82)*q;if(b.z>.2&&length(q/vec2(.60,.33))<1.)return vec3(.02,.012,.015);if(length((b.xy-vec2(-.55,.72))/vec2(.85,.26))<1.&&b.z>0.)return vec3(.62,.60,.64);return vec3(.15,.105,.12);`);o.position.set(0,57.6,ZN-.7)}
+if(C.houpette)houpette(C.houpette,piece);
 const jeter=R.jeter;return Object.assign(R,{M:E,tete,jeter})};
