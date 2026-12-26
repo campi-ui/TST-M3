@@ -3,16 +3,18 @@
 window.Gueule=(()=>{const ZC=58.6,f1=v=>(+v).toFixed(3),lis=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
 const recul=(z,ZN)=>Math.min(1.3,Math.max(0,(ZN-z)/(ZN-ZC))),ligne=(x,z,ZN)=>{const t=recul(z,ZN);return 52.7-.55*Math.sin(Math.min(1,t*1.35)*3.14159)+t*t*.5+.85*Math.max(0,1-Math.abs(x)/2.6)*(1-lis(.1,.3,t))};
 // GLSL commun : ligne des lèvres, puis déformation (mac.x = part de mâchoire, mac.y = part de lèvre retroussable)
-const decl=ZN=>`uniform float clin,joie,malin,rire,ouvre,croc;uniform vec2 regard;const float ZN=${f1(ZN)},ZC=${f1(ZC)};
+const decl=ZN=>`uniform float clin,joie,malin,rire,ouvre,croc,dent;uniform vec2 regard,coin,lev,clo;uniform vec3 pauD,pauG;const float ZN=${f1(ZN)},ZC=${f1(ZC)};
  float recul(vec3 b){return clamp((ZN-b.z)/(ZN-ZC),0.,1.3);}
  float bouche(vec3 b){float t=recul(b);return 52.7-.55*sin(min(1.,t*1.35)*3.14159)+t*t*.5+.85*max(0.,1.-abs(b.x)/2.6)*(1.-smoothstep(.1,.3,t));}`;
-const bouge=ZN=>`{vec3 b=base;float s=sign(b.x),x=abs(b.x),k=max(rire,croc*smoothstep(-.5,2.,b.x)),dy=b.y-bouche(b);
-  if(mac.y<0.){float f=1.-smoothstep(0.,.45,ouvre),cr=croc*step(0.,b.x)*(1.-mac.x);transformed.y+=f*(mac.x>.5?mac.y*.62+.45:-mac.y*mix(.62,.45*smoothstep(ZN-6.,ZN-4.,b.z),cr)-cr*.35*(1.-smoothstep(ZN-6.,ZN-4.,b.z)));transformed.xz-=f*vec2(s*.5,.75)*(1.-cr);}                                  // gueule fermée : les dents s'emboîtent
+const bouge=ZN=>`{vec3 b=base;float s=sign(b.x),x=abs(b.x),cote=smoothstep(-1.2,1.2,b.x),k=max(rire,mix(coin.y,max(coin.x,croc),cote)),bab=mix(lev.y,max(lev.x,croc),cote),dy=b.y-bouche(b);
+  if(mac.y<0.){float f=1.-smoothstep(0.,.45,ouvre),cr=bab*(1.-mac.x);transformed.y+=f*(mac.x>.5?mac.y*.62+.45:-mac.y*mix(.62,.45*smoothstep(ZN-6.,ZN-4.,b.z),cr)-cr*.35*(1.-smoothstep(ZN-6.,ZN-4.,b.z)));transformed.xz-=f*vec2(s*.5,.75)*(1.-cr);
+   if(al>.5&&b.x>0.){float h=-mac.y;transformed.y+=dent*(-h*.46-.15);transformed+=vec3(.95,0.,1.75)*dent*smoothstep(.2,1.5,h)+vec3(.25,0.,.40)*dent;}}   // croc du haut sorti par-dessus la babine
+                                  // gueule fermée : les dents s'emboîtent
   float A=ouvre*.50*mac.x,ca=cos(A),sa=sin(A);vec2 q=transformed.yz-vec2(${f1(ligne(9,ZC,72))},ZC);transformed.yz=vec2(${f1(ligne(9,ZC,72))},ZC)+vec2(q.x*ca-q.y*sa,q.y*ca+q.x*sa);
   objectNormal.yz=vec2(objectNormal.y*ca-objectNormal.z*sa,objectNormal.z*ca+objectNormal.y*sa);
-  float coin=exp(-pow((b.z-ZC)/4.6,2.)-pow(dy/3.8,2.))*smoothstep(1.5,5.,x);transformed+=vec3(s*1.5,2.5,-.2)*coin*k;               // coins tirés vers le haut
+  float ec=exp(-pow((b.z-ZC)/4.6,2.)-pow(dy/3.8,2.))*smoothstep(1.5,5.,x);transformed+=vec3(s*1.5,2.5,-.2)*ec*k;               // coins tirés vers le haut
   float jo=exp(-pow((b.z-55.)/5.,2.)-pow((b.y-58.6)/3.2,2.))*smoothstep(4.,8.,x);transformed+=vec3(s*.6,1.2,1.3)*jo*k;              // pommettes
-  float lv=smoothstep(ZC-.2,ZC+5.4,b.z)*(1.-smoothstep(ZC+4.6,ZC+10.2,b.z))*smoothstep(1.,3.2,b.x)*exp(-max(0.,dy)/2.2)*max(0.,mac.y);transformed+=vec3(.35,1.75,0.)*lv*croc; // babine retroussée
+  float lv=smoothstep(ZC-.2,ZC+5.4,b.z)*(1.-smoothstep(ZC+4.6,ZC+10.2,b.z))*smoothstep(1.,3.2,x)*exp(-max(0.,dy)/2.2)*max(0.,mac.y);transformed+=vec3(s*.35,1.75,0.)*lv*bab; // babine retroussée
  }`;
 const couper=(g,ZN)=>{const P=[...g.attributes.position.array],Bs=[...g.attributes.base.array],N=[...g.attributes.normal.array],al=[...g.attributes.al.array],ix=g.index.array,yc=ligne(9,ZC,ZN),n0=al.length,F=new Float32Array(n0),mac=[];
  for(let i=0;i<n0;i++){const x=Bs[i*3],y=Bs[i*3+1],z=Bs[i*3+2];F[i]=y-ligne(x,z,ZN)||1e-4;if(Math.abs(F[i])<1e-3)F[i]=1e-3;let w=0;if(F[i]<0)w=z>ZC?1:lis(.1,1.5,Math.atan2(-F[i],ZC-z));mac.push(w,F[i]>0?1:0)}
@@ -43,13 +45,15 @@ const garnir=(ch,ZN,piece,E)=>{const T=THREE,D=decl(ZN),Bg=bouge(ZN),V=(x,y,z)=>
   Bs=[[.36,.90,.34,.28,0],[1.05,.95,.35,.28,0],[1.72,1.05,.36,.30,0],[2.72,2.55,.66,.54,1],[4.55,1.0,.62,.34,2],[6.1,1.3,.76,.38,2],[7.9,1.65,.94,.42,2],[9.7,1.15,.78,.40,2]],pos=[],mac=[],qu=[],ix=[],al=[];
  for(const[bas,li]of[[0,H],[1,Bs]])for(const m of[-1,1])li.forEach(([s,h,w,e,ge],j)=>{const c=cadre(m*s),S=bas?1:-1,ar=c.t.clone().multiplyScalar(m),o=pos.length/3,R=10,Q=16,ra=c.p.clone().addScaledVector(c.n,ge===1?1.18:1.32);ra.y-=S*.95;h+=.55;
   for(let i=0;i<=R;i++){const t=i/R,pr=ge===1?Math.pow(1-Math.pow(t,1.5),.80):ge===0?Math.pow(1-Math.pow(t,5),.6):Math.pow(1-Math.pow(t,1.35),.82),q=ra.clone();q.y+=S*h*t;if(ge===1)q.addScaledVector(ar,.55*t*t).addScaledVector(c.n,-.32*Math.sin(t*2.6));if(ge===2)q.addScaledVector(ar,.22*t);
-   for(let k=0;k<Q;k++){const a=k/Q*2*Math.PI,x=q.clone().addScaledVector(c.t,Math.cos(a)*w*pr).addScaledVector(c.n,Math.sin(a)*e*(ge===0?1-t*.55:pr));pos.push(x.x,x.y,x.z);mac.push(bas,-h*t-.01);qu.push(t);al.push(0)}}
+   for(let k=0;k<Q;k++){const a=k/Q*2*Math.PI,x=q.clone().addScaledVector(c.t,Math.cos(a)*w*pr).addScaledVector(c.n,Math.sin(a)*e*(ge===0?1-t*.55:pr));pos.push(x.x,x.y,x.z);mac.push(bas,-h*t-.01);qu.push(t);al.push(ge===1&&!bas?255:0)}}
   for(let i=0;i<R;i++)for(let k=0;k<Q;k++){const a=o+i*Q+k,b=o+i*Q+(k+1)%Q;ix.push(a,b,a+Q,b,b+Q,a+Q)}});
- mets(pos,ix,mac,qu,`float br=n3(b*vec3(2.2,1.1,2.2));vec3 c=mix(mix(vec3(.90,.80,.62),vec3(.96,.92,.82),croc),vec3(.995,.975,.92),smoothstep(.16,.46,qu+(br-.5)*.2));return c*mix(.74,1.,smoothstep(ZC,ZC+5.,b.z));`);
+ mets(pos,ix,mac,qu,`float br=n3(b*vec3(2.2,1.1,2.2));vec3 c=mix(mix(vec3(.90,.80,.62),vec3(.96,.92,.82),max(croc,max(max(lev.x,lev.y),dent))),vec3(.995,.975,.92),smoothstep(.16,.46,qu+(br-.5)*.2));return c*mix(.74,1.,smoothstep(ZC,ZC+5.,b.z));`,al);
  // Langue : large, creusée au milieu, bout arrondi et relevé
  {const pos=[],mac=[],qu=[],ix=[],A=30,Q=28,z0=ZC-3,z1=ZN-4.3,demi=z=>{let m=9;for(const p of pts)if(Math.abs(p.z-Math.max(z,ZC+.3))<.5)m=Math.min(m,Math.abs(p.x));return m};
   for(let i=0;i<=A;i++){const t=i/A,z=z0+(z1-z0)*t,w=Math.max(.02,Math.min(3.5,demi(z)-2.0)*Math.sqrt(Math.max(0,1-Math.pow(t,5)))),y=ligne(9,Math.max(z,ZC),ZN)-.95+1.15*Math.sin(t*2.7)+.35*t*t,ep=.85*Math.sqrt(Math.max(0,1-Math.pow(t,6)));
    for(let k=0;k<Q;k++){const a=k/Q*2*Math.PI,u=Math.cos(a),h=Math.sin(a);pos.push(u*w,y+h*ep-(h>0?.42*Math.exp(-u*u*9)*(1-t*.6):0)*Math.min(1,ep),z);mac.push(1,0);qu.push(h>0?1-Math.abs(u):0)}}
   for(let i=0;i<A;i++)for(let k=0;k<Q;k++){const a=i*Q+k,b=i*Q+(k+1)%Q;ix.push(a,a+Q,b,b,a+Q,b+Q)}
   mets(pos,ix,mac,qu,`float br=n3(b*vec3(1.4,1.4,.7)),x=abs(b.x);vec3 c=mix(vec3(.96,.47,.47),vec3(1.,.63,.60),step(.55,br));if(x<.13+br*.12&&qu>.5)c=vec3(.74,.29,.32);return mix(vec3(.42,.12,.14),c,smoothstep(ZC-2.,ZC+4.5,b.z));`)}
-};return{decl,bouge,couper,garnir,ZC}})();
+};// Repère du croc droit sur la babine : point, tangente horizontale
+const croc=(ch,ZN)=>{let i=0;ch.forEach((p,j)=>{if(p[2]>ZN-6&&Math.abs(p[0])<Math.abs(ch[i][0]))i=j});const pas=ch[Math.min(ch.length-1,i+4)][0]>ch[i][0]?1:-1;let d=0,j=i;while(d<3.55){d+=Math.hypot(...ch[j+pas].map((v,k)=>v-ch[j][k]));j+=pas}const a=ch[j-pas*4],b=ch[j+pas*4],x=b[0]-a[0],z=b[2]-a[2],l=Math.hypot(x,z);return[ch[j][0],ch[j][2],x/l,z/l]};
+return{decl,bouge,couper,garnir,croc,ZC}})();

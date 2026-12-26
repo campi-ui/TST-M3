@@ -5,7 +5,7 @@ window.STYLES=[
 {nom:'Le héros',mot:'Mèche et joues en pointes, yeux ovales',W:3.5,H:3.0,ey:62.0,ex:6.9,pente:.14,oh:22,ol:1.15,oe:4.5}];
 window.creerManga=no=>{
 const{T,lire,matiere}=Peinture,C=STYLES[no],M=TETES3D[C.tete??no],R=creerRenard(),os=R.os,f1=v=>(+v).toFixed(3);
-const E={clin:R.E.clin,joie:R.E.joie,malin:{value:0},regard:{value:new T.Vector2()},rire:{value:0},ouvre:{value:0},croc:{value:0}},B=(a,k,n)=>new T.BufferAttribute(a,k,n),c100=s=>Float32Array.from(lire(s,Int16Array),v=>v/100);
+const E={clin:R.E.clin,joie:R.E.joie,malin:{value:0},regard:{value:new T.Vector2()},rire:{value:0},ouvre:{value:0},croc:{value:0},dent:{value:0},coin:{value:new T.Vector2()},lev:{value:new T.Vector2()},clo:{value:new T.Vector2()},pauD:{value:new T.Vector3(.22,.10,-99)},pauG:{value:new T.Vector3(.22,.10,-99)}},B=(a,k,n)=>new T.BufferAttribute(a,k,n),c100=s=>Float32Array.from(lire(s,Int16Array),v=>v/100);
 // Retire l'ancienne tête : pièces, puis triangles du corps portés par l'os 6
 while(os[6].children.length){const o=os[6].children[0];o.traverse(q=>{if(q.isMesh){q.geometry.dispose();q.material.dispose()}});os[6].remove(o)}
 const peau=R.g.children.find(o=>o.isSkinnedMesh),g0=peau.geometry,I=g0.attributes.skinIndex.array,W=g0.attributes.skinWeight.array,p0=g0.attributes.base,ix0=g0.index.array,garde=[],vieux=i=>{let k=0;for(let j=0;j<4;j++)if(I[i*4+j]===6)k+=W[i*4+j]/255;return k>.6&&p0.getZ(i)>41};
@@ -25,15 +25,16 @@ piece(gc.g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=v
   if(al<0.&&dot(b,vec3(0,0,1))>48.&&dot(nb,vec3(s*f.x,f.yz))>-.35&&abs(p.x)<7.&&abs(p.y)<8.5){
    // Oeil d'album : blanc, contour noir, petite pupille rectangulaire
    const float W=${f1(C.W)},H=${f1(C.H)},T=.42;
-   if(joie<.5){float ouv=mix(1.,.07,clin);vec2 q=vec2(p.x,p.y-p.x*${f1(C.pente)});float haut=malin>.5?H*.22+q.x*.10:${f1(C.pau??99)}*H+q.x*${f1(C.pl||0)}; // malin : paupière droite, à mi-hauteur
+   vec3 pp=s>0.?pauD:pauG;if(max(joie,s>0.?clo.x:clo.y)<.5){float ouv=mix(1.,.07,clin);vec2 q=vec2(p.x,p.y-p.x*${f1(C.pente)});float haut=malin>.5?H*pp.x+q.x*pp.y:${f1(C.pau??99)}*H+q.x*${f1(C.pl||0)},bas=malin>.5?H*pp.z:-99.; // malin : paupières droites, chaque côté réglable
      float d=length(q/vec2(W,H*ouv)),de=length(q/vec2(W+T,H*ouv+T));
-     if(de<1.&&q.y<haut+T)c=noir;
-     if(d<1.&&q.y<haut&&clin<.5){c=vec3(.99,.99,.975);vec2 g=abs(q-vec2(-.16*W,malin>.5?-.20*H:0.)-vec2(regard.x*s,regard.y));if(g.x<${f1(C.pw||.52)}&&g.y<${f1(C.ph||1.05)}&&clin<.5)c=vec3(.05,.035,.045);}}
+     if(de<1.&&q.y<haut+T&&q.y>bas-T)c=noir;
+     if(d<1.&&q.y<haut&&q.y>bas&&clin<.5){c=vec3(.99,.99,.975);vec2 g=abs(q-vec2(-.16*W,malin>.5?min(0.,pp.x-.42)*H*step(-9.,-pp.x)*(bas>-9.?.35:1.):0.)-vec2(regard.x*s,regard.y));if(g.x<${f1(C.pw||.52)}&&g.y<${f1(C.ph||1.05)}&&clin<.5)c=vec3(.05,.035,.045);}}
    else{float q=p.x/W,y=p.y-(1.3-q*q*2.5);if(abs(q)<1.02&&abs(y)<.50-.18*abs(q))c=noir;}
   }
   // Lèvres noires, de part et d'autre de la coupe (l'intérieur de la gueule est modélisé dans gueule.js)
-  float my=bouche(b),t=recul(b),co=max(max(rire,ouvre),croc*step(0.,b.x)),fin=mix(.70,1.02,co),y=b.y-my;
-  if(b.z>50.&&al<0.){if(t<fin&&abs(y)<mix(.40,.24,t/fin)*(1.-.75*smoothstep(fin*.86,fin,t)))c=noir;if(x<.20&&b.z>ZN-3.&&y>0.&&b.y<56.)c=noir;}
+  float my=bouche(b),t=recul(b),co=max(max(rire,smoothstep(0.,.2,ouvre)),b.x>0.?max(coin.x,croc):coin.y),fin=mix(.70,1.02,co),y=b.y-my;
+  if(b.z>50.&&al<0.){if(t<fin&&abs(y)<mix(.40,.24,t/fin)*(1.-.75*smoothstep(fin*.86,fin,t)))c=noir;if(x<.20&&b.z>ZN-3.&&y>0.&&b.y<56.)c=noir;
+   if(dent>.4&&b.x>0.){vec4 k=vec4(${Gueule.croc(gc.ch,ZN).map(f1)});float u=dot(b.xz-k.xy,k.zw)-.30+y*.10,q=-y/2.75;if(q>-.1&&q<1.&&abs(u)<1.22*pow(1.-max(q,0.),.62))c=noir;}} // ombre autour du croc sorti
   return c;`,E,Gueule.decl(ZN),Gueule.bouge(ZN));
 Gueule.garnir(gc.ch,ZN,piece,E);
 // Oreilles en cornet
