@@ -57,7 +57,8 @@ for c in CORPS+FINES:
         q=sy(p);r=np.hypot(q[...,0]-l1,q[...,2]-.1);rev=np.maximum(np.abs(r-R-.15)-.30,np.abs(p[...,1]-yc-.55)-.72)-.18
         creux=np.maximum(cap(q,(l1,yc-1.7,.1),(l1,yc+1.5,.1),R-.15,R-.3),p[...,1]-yc-1.7)
         po=np.maximum.reduce([np.abs(p[...,0])-1.55*pk,np.abs(p[...,1]-yw-1.3*pk)-1.2*pk,t-amp-.26,-p[...,2]])
-        return np.maximum(u(.22,d,rev,po),-creux)
+        d=np.maximum(u(.22,d,rev,po),-creux)
+        return np.maximum(d,-np.maximum(np.abs(p[...,0])-.26,p[...,1]-yw+2.7)) if NK else d              # jambes de pantalon séparées, pour la course
     o=dict(corps=sculpte(torse,(-7.5,3,-7),(7.5,c['yt']+6.5+NK,7),.36,poil=lambda v:S(.15,.7,zone(v))*S(c['yt']+6+NK,c['yt']+3+NK,v[:,1])))
     o['salo']=sculpte(tissu,(-8.6,.0,-7.6),(8.6,c['yt']+3.5,7.6),.24,qu=lambda v:np.where(v[:,1]<yw-4.2,1,-zone(v)/2.0))
     ab=c['ab']
