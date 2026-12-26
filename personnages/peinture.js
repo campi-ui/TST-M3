@@ -4,9 +4,9 @@ const T=THREE,U={soleil:{value:new T.Vector3(-.45,.75,.5).normalize()},ombre:{va
 const lire=(s,A)=>new A(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 const BRUIT=`float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-// couleur = GLSL : vec3 couleur(vec3 b, vec3 nb, float al, float qu) ; b position de repos, al < 0 sur la peau, 0..1 sur une touffe
+// couleur = GLSL : vec3 couleur(vec3 b, vec3 nb, float al, float qu) ; b position de repos, mac : voir gueule.js, al < 0 sur la peau, 0..1 sur une touffe
 const matiere=(couleur,uniforms={},decl='',bouge='')=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...U,...uniforms},
- vertexShader:`${decl}attribute vec3 base;attribute float al,qu;varying vec3 vB,vP,vNB,vN;varying float vA,vQ;
+ vertexShader:`${decl}attribute vec3 base;attribute float al,qu;attribute vec2 mac;varying vec3 vB,vP,vNB,vN;varying float vA,vQ;
  #include <common>
  #include <skinning_pars_vertex>
  void main(){vB=base;vP=position;vNB=normal;vA=(al*255.-1.)/254.;vQ=qu;

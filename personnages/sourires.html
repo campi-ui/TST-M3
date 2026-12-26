@@ -22,7 +22,7 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:4px 10px 10px;background:#
 <footer><div class="r" id="humeur"><button data-h="0">Neutre</button><button data-h="1">Malin</button><button data-h="2">Sourire</button><button data-h="3">Rire</button><button id="corps" aria-pressed="false">Corps</button></div>
 <p>Corps d’après le <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox" target="_blank" rel="noopener">modèle de PixelMannen (CC0), tomkranis, @AsoboStudio et @scurest (CC BY 4.0)</a>, modifié</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-<script src="renard-modele.js"></script><script src="ebouriffe-modele.js"></script><script src="peinture.js"></script><script src="renard.js"></script><script src="houpette.js"></script><script src="renard-manga.js"></script><script>
+<script src="renard-modele.js"></script><script src="ebouriffe-modele.js"></script><script src="peinture.js"></script><script src="renard.js"></script><script src="houpette.js"></script><script src="gueule.js"></script><script src="renard-manga.js"></script><script>
 {const h={tete:0,W:3.4,H:3.3,ey:62.0,ex:6.9,pente:.10,oh:22,ol:1.15,oe:6};window.STYLES=[{...h,houpette:'crete',nom:'L’ébouriffé',mot:'Crête couchée'}]}
 </script>
 <script>
@@ -30,7 +30,7 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:4px 10px 10px;background:#
 const r=new T.WebGLRenderer({canvas:vue,antialias:true}),s=new T.Scene(),cam=new T.PerspectiveCamera(24,1,5,3000);r.outputColorSpace=T.LinearSRGBColorSpace;r.setPixelRatio(Math.min(devicePixelRatio,3));r.setClearColor(0xf7f4ec);
 let R,n=0,hum=0,a=.5,h=.05,z=1,va=0,ent=0,ek=0;const c=new T.Vector3(),v=new T.Vector3();
 const choisir=i=>{n=i;if(R){s.remove(R.g);R.jeter()}R=creerManga(n);s.add(R.g);R.maj(.5);[...$('qui').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===n));humeur(hum)};
-const humeur=k=>{hum=k;R.E.joie.value=+(k>=2);R.M.malin.value=+(k===1);R.M.regard.value.set(k===1?.9:0,0);$('mot').textContent=['Calme, la gueule fermée','Sourire en coin, un petit croc qui dépasse','Sourire franc, joues remontées, gueule fermée','Éclat de rire, gueule ouverte'][k];document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===k))};
+const humeur=k=>{hum=k;R.E.joie.value=+(k>=2);R.M.malin.value=+(k===1);R.M.regard.value.set(k===1?.9:0,0);$('mot').textContent=['Calme, la gueule fermée','Sourire en coin, la babine se lève sur les dents','Sourire franc, joues remontées, gueule fermée','Éclat de rire, gueule ouverte'][k];document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===k))};
 STYLES.forEach((q,i)=>{const b=document.createElement('button');b.textContent=q.nom;b.onclick=()=>choisir(i);$('qui').append(b)});document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>humeur(+b.dataset.h));
 $('corps').onclick=()=>{ent=1-ent;$('corps').setAttribute('aria-pressed',!!ent)};
 const taille=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',taille);taille();
