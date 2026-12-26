@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La souris et le renard</title>
+<meta name="claude:search" content="Jeu d'aventure 3D en cel shading, en français, pour téléphone et ordinateur. On joue une petite souris au chapeau de gland qui suit un grand renard roux : sentier, ruisseau à traverser de pierre en pierre, bois du hibou, chevauchée sur le dos du renard, lever du soleil. Style dessin animé à contours encrés, joystick tactile et bouton de saut.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#24452a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--encre:#2a1512;--creme:#fff6dc;--renard:#e8682a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#24452a;color:var(--creme);font:17px/1.42 Andika,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,button,.pop,#carton,#compte{font-family:Grandstander,"Trebuchet MS",sans-serif}
+#hud,#titre,#noir{position:fixed;inset:0}
+#hud{pointer-events:none}#noir{background:#0d1420;opacity:0;pointer-events:none}
+#hud::before,#hud::after{content:"";position:absolute;left:0;right:0;height:0;background:var(--encre);transition:height .5s}#hud::before{top:0}#hud::after{bottom:0}#hud.cine::before,#hud.cine::after{height:34px}
+#haut{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;transition:opacity .3s}.cine #haut{opacity:0}
+#compte{display:flex;align-items:center;gap:8px;font-weight:800;font-size:24px;-webkit-text-stroke:5px var(--encre);paint-order:stroke fill}
+#compte i{width:22px;height:22px;border-radius:50%;background:#fff0a0;border:3px solid var(--encre);box-shadow:0 0 14px 5px #ffd84a99}
+button{touch-action:manipulation;cursor:pointer}
+#son{pointer-events:auto;width:44px;height:44px;border:3px solid var(--encre);border-radius:50%;background:var(--creme);color:var(--encre);padding:7px}
+#recit{position:absolute;top:70px;left:50%;transform:translate(-50%,-8px);width:max-content;max-width:min(88vw,420px);background:var(--creme);color:var(--encre);border:3px solid var(--encre);border-radius:6px;padding:7px 14px 5px;text-align:center;opacity:0;transition:.35s}#recit.la{opacity:1;transform:translate(-50%,0)}
+#carton{position:absolute;top:27%;left:16px;right:16px;text-align:center;font-weight:800;font-size:clamp(36px,10vw,58px);line-height:1.02;-webkit-text-stroke:10px var(--encre);paint-order:stroke fill;opacity:0;text-wrap:balance}#carton.la{animation:carton 2.9s both}
+@keyframes carton{0%{opacity:0;transform:scale(1.5) rotate(-3deg)}12%,78%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:scale(.96) rotate(-3deg)}}
+#bulle{position:absolute;left:0;top:0;width:max-content;max-width:min(78vw,340px);background:#fffdf4;color:var(--encre);border:3.500px solid var(--encre);border-radius:22px;padding:11px 18px 9px;pointer-events:auto;font-size:18px;animation:bulle .22s both}
+#bulle::before,#bulle::after{content:"";position:absolute;left:var(--q,50%);top:100%;border:solid transparent;transform:translateX(-50%) skewX(-14deg)}#bulle::before{border-width:19px 12px 0;border-top-color:var(--encre)}#bulle::after{border-width:12px 7.500px 0;border-top-color:#fffdf4;margin-top:-1px}
+@keyframes bulle{from{opacity:0}}
+#saut{pointer-events:auto;position:absolute;right:22px;bottom:34px;width:92px;height:92px;border-radius:50%;border:4px solid var(--encre);background:var(--renard);color:#fff;font-size:19px;font-weight:800;box-shadow:0 6px 0 var(--encre);touch-action:none;padding:4px 0 0}#saut:active{transform:translateY(5px);box-shadow:0 1px 0 var(--encre)}
+#manche{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:4px solid #2a1512aa;background:#fff6dc44}#manche i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--creme);border:4px solid var(--encre)}
+#alerte{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 90px 26px #ffcf3f}
+.pop{position:absolute;left:0;top:0;font-weight:800;font-size:42px;-webkit-text-stroke:9px var(--encre);paint-order:stroke fill;white-space:nowrap;color:#ffe27a}
+#titre{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;padding:max(24px,5vh) 22px 30px}
+h1{margin:0;font-size:clamp(42px,12.500vw,72px);line-height:.98;font-weight:800;-webkit-text-stroke:12px var(--encre);paint-order:stroke fill;text-wrap:balance;max-width:9.500em}
+#gp{margin:14px 0 0;max-width:34ch;background:var(--creme);color:var(--encre);border:3px solid var(--encre);border-radius:6px;padding:8px 14px 6px}
+#choix{margin-top:auto;display:flex;flex-direction:column;gap:16px;align-items:center}
+button.gros{border:4px solid var(--encre);border-radius:18px;background:var(--renard);color:#fff;font-size:22px;font-weight:800;padding:14px 28px 11px;min-height:58px;box-shadow:0 6px 0 var(--encre)}button.gros:active{transform:translateY(5px);box-shadow:0 1px 0 var(--encre)}button.gros:disabled{background:#8a7a68}
+#reprendre{background:var(--creme);color:var(--encre);font-size:18px;min-height:48px;padding:10px 22px 7px}
+#credit{font-size:13px;color:var(--creme);background:#2a1512c8;border-radius:6px;padding:4px 10px;margin:14px 0 0}#credit a{color:inherit}
+button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+@media(orientation:landscape) and (max-height:560px){#titre{align-items:flex-start;text-align:left;padding:18px 30px 16px}h1{font-size:44px}#gp{font-size:15px}#recit{top:12px}#carton{top:20%;font-size:40px}#saut{bottom:22px}#choix{flex-direction:row}#credit{margin-top:10px;max-width:320px}#titre h1{font-size:40px}}
+@media(prefers-reduced-motion:reduce){#carton.la{animation-duration:2.900s;animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<canvas id="vue" aria-label="Forêt en 3D : faites glisser le doigt pour déplacer la souris"></canvas>
+<div id="hud" hidden>
+  <div id="alerte"></div>
+  <div id="haut"><div id="compte"><i></i><span id="nb">0</span></div><button id="son" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="ondes" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+  <div id="recit" aria-live="polite"></div><div id="carton"></div><div id="pops"></div>
+  <div id="manche" hidden><i></i></div>
+  <button id="saut">Saute !</button>
+  <div id="bulle" hidden aria-live="polite"><span id="texte"></span></div>
+</div>
+<div id="noir"></div>
+<div id="titre">
+  <h1 id="gt">La souris et le renard</h1>
+  <p id="gp">Tu es perdu dans la forêt, la nuit approche, et deux yeux dorés te regardent derrière les feuilles.</p>
+  <div id="choix"><button class="gros" id="jouer" disabled>La forêt pousse…</button><button class="gros" id="reprendre" hidden>Reprendre</button></div>
+  <p id="credit">Renard 3D : <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox" target="_blank" rel="noopener">PixelMannen (CC0), tomkranis, @AsoboStudio et @scurest (CC BY 4.0)</a>, modifié</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script>if(!window.THREE)document.getElementById('jouer').textContent='La 3D n’a pas pu se charger'</script>
+<script src="renard3d.js"></script>
+<script src="souris3d.js"></script>
+<script src="personnages.js"></script>
+<script src="monde.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
