@@ -38,18 +38,18 @@ piece(buste,brut(M.salo),`const vec3 toile=vec3(.20,.43,.53),clair=vec3(.31,.55,
 // Queue
 {const L=[[0,0,0],[-1.2,-2.2,-2.6],[-3.6,-4.6,-5.0],[-7.2,-5.0,-6.6],[-9.8,-1.8,-7.0],[-11.2,2.0,-6.8],[-14.2,3.4,-6.4]].map(p=>V(...p)),cu=new T.CatmullRomCurve3(L),A=70,Q=10,G=new T.TubeGeometry(cu,A,1,Q),P=G.attributes.position,qu=[];for(let i=0;i<=A;i++)for(let j=0;j<=Q;j++){const k=i*(Q+1)+j,t=i/A,c=cu.getPointAt(t),r=.42*(1-t)+.16;P.setXYZ(k,c.x+(P.getX(k)-c.x)*r,c.y+(P.getY(k)-c.y)*r,c.z+(P.getZ(k)-c.z)*r);qu.push(t*255)}G.setAttribute('qu',BA(Uint8Array.from(qu),1,true));
 piece(queue,G,'return mix(patte,vec3(.87,.60,.30),step(.55,n3(b*1.1)));',PELAGE,'{float w=base.z*-.08;transformed.x+=sin(temps*1.7-w*2.4)*w*w*1.7;transformed.y+=sin(temps*1.1-w*2.)*w*w*.7;}')}
-// Écharpe rouge toute simple : un tour fin autour du cou, une seule longue bande qui flotte derrière, à l'opposé de la queue. base = (travers, long, 0)
+// Écharpe rouge toute simple : deux gros tours autour du cou, une seule longue bande épaisse qui flotte derrière, à l'opposé de la queue. base = (travers, long, 0)
 if(C.echarpe){const y0=M.yt+.35,LAINE='const vec3 rouge=vec3(.80,.17,.13),vif=vec3(.90,.27,.19),sombre=vec3(.60,.10,.10);',
  maille='float m=n3(vec3(b.x*.8,b.y*.5,b.z+2.));vec3 c=mix(rouge,vif,step(.62,m)*.5);c=mix(c,sombre,step(m,.22)*.35);',
  finir=(G,B)=>{G.setAttribute('base',new T.Float32BufferAttribute(B,3));G.computeVertexNormals();return G};
- [[.62,2.02,.66,.95,.10,0]].forEach(([dy,R,ex,ey,pen,gr])=>{const nA=72,nB=18,p=[],B=[],ix=[];for(let i=0;i<=nA;i++)for(let j=0;j<=nB;j++){const a=i/nA*Math.PI*2,f=j/nB*Math.PI*2,pli=1+.05*Math.sin(a*3+gr),q=R+Math.cos(f)*ex*pli;p.push(Math.sin(a)*q,y0+dy+Math.sin(f)*ey*pli+pen*Math.cos(a)*2+.10*Math.sin(a*2+gr),Math.cos(a)*q*.97);B.push(j/nB*5.0,Math.sin(a)*3+gr,Math.cos(a)*3);if(i<nA&&j<nB){const k=i*(nB+1)+j,l=k+nB+1;ix.push(k,l,k+1,k+1,l,l+1)}}
+ [[0,2.5,1.0,.98,-.10,0],[1.3,2.15,.9,.86,.13,5]].forEach(([dy,R,ex,ey,pen,gr])=>{const nA=72,nB=18,p=[],B=[],ix=[];for(let i=0;i<=nA;i++)for(let j=0;j<=nB;j++){const a=i/nA*Math.PI*2,f=j/nB*Math.PI*2,pli=1+.08*Math.sin(a*3+gr),q=R+Math.cos(f)*ex*pli;p.push(Math.sin(a)*q,y0+dy+Math.sin(f)*ey*pli+pen*Math.cos(a)*2+.10*Math.sin(a*2+gr),Math.cos(a)*q*.97);B.push(j/nB*5.0,Math.sin(a)*3+gr,Math.cos(a)*3);if(i<nA&&j<nB){const k=i*(nB+1)+j,l=k+nB+1;ix.push(k,l,k+1,k+1,l,l+1)}}
   const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.setIndex(ix);piece(buste,finir(G,B),maille+'return c;',LAINE)});
  const pan=(pts,l0,l1,ph,gr)=>{const cu=new T.CatmullRomCurve3(pts.map(p=>V(...p))),L=cu.getLength(),nA=96,nB=20,p=[],B=[],Q=[],ix=[],w=V(),n=V();for(let i=0;i<=nA;i++){const t=i/nA,c=cu.getPointAt(t),d=cu.getTangentAt(t),la=l0+(l1-l0)*Math.min(1,t*1.6);w.set(1,0,.16*Math.sin(t*5+gr));w.addScaledVector(d,-w.dot(d)).normalize();n.crossVectors(d,w);
-   for(let j=0;j<=nB;j++){const a=j/nB*Math.PI*2,u=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.6),v=Math.sin(a)*.17+.07*Math.sin(u*2.2+t*4+gr);p.push(c.x+w.x*u*la+n.x*v,c.y+w.y*u*la+n.y*v,c.z+w.z*u*la+n.z*v);B.push(u*la,t*L,gr);Q.push(t*255);if(i<nA&&j<nB){const k=i*(nB+1)+j,l=k+nB+1;ix.push(k,k+1,l,k+1,l+1,l)}}}
+   for(let j=0;j<=nB;j++){const a=j/nB*Math.PI*2,u=Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.6),v=Math.sin(a)*.42+.10*Math.sin(u*2.2+t*4+gr);p.push(c.x+w.x*u*la+n.x*v,c.y+w.y*u*la+n.y*v,c.z+w.z*u*la+n.z*v);B.push(u*la,t*L,gr);Q.push(t*255);if(i<nA&&j<nB){const k=i*(nB+1)+j,l=k+nB+1;ix.push(k,k+1,l,k+1,l+1,l)}}}
   const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.setAttribute('qu',BA(Uint8Array.from(Q),1,true));G.setIndex(ix);
   piece(buste,finir(G,B),maille+'return c;',LAINE,
    `{float w=qu*qu;transformed.x+=sin(temps*1.5-qu*4.+${f1(ph)})*w*1.1;transformed.y+=sin(temps*1.9-qu*4.6+${f1(ph)})*w*.8;}`)};
- pan([[.5,y0+.9,-1.9],[.75,y0+.35,-2.75],[1.0,y0-1.6,-3.45],[1.3,y0-5,-4.3],[1.8,y0-8.6,-5.9],[2.6,y0-11.4,-8.6],[3.2,y0-12.6,-12.0],[3.4,y0-12.2,-15.2]],.62,.95,0,1)}
+ pan([[.5,y0+1.5,-2.3],[.75,y0+.7,-3.35],[1.0,y0-1.4,-3.95],[1.4,y0-5,-4.7],[1.9,y0-8.6,-6.2],[2.6,y0-11.4,-8.6],[3.2,y0-12.6,-12.0],[3.4,y0-12.2,-15.2]],1.25,1.75,0,1)}
 // Tête
 const ZN=H.zn,MY=H.my,G=brut(H),VISAGE=PELAGE+`const vec2 O=vec2(${f1(H.ex)},${f1(H.ey)}),D=vec2(${f1(H.W)},${f1(H.H)});const float ZN=${f1(ZN)},MY=${f1(MY)};`;
 const peindre=`float x=abs(b.x),s=sign(b.x),bo=(n3(b*.7)-.5)*1.1+(n3(b*2.1)-.5)*.5;vec3 c=poil(al,al<0.?0.:qu);
