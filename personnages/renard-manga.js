@@ -1,8 +1,8 @@
 // Renard à tête manga : corps animé existant (sans son ancienne tête) + tête neuve portée par l'os de la tête.
 window.STYLES=[
-{nom:'Le complice',mot:'Museau court, joues rondes, grands yeux ronds',W:3.7,H:3.9,ey:62.4,ex:6.9,pente:.06,iris:['.98,.70,.16','.60,.22,.05'],oh:17,ol:1.25,oe:3,ye:0},
-{nom:'Le costaud',mot:'Grosse mâchoire carrée de chien, regard posé',W:3.0,H:2.7,ey:61.8,ex:6.6,pente:.05,iris:['.95,.62,.14','.45,.18,.06'],oh:12.5,ol:1.35,oe:6,ye:.34,t:1.2},
-{nom:'Le héros',mot:'Mèche et joues en pointes, yeux en amande',W:3.9,H:3.3,ey:62.0,ex:6.9,pente:.20,iris:['.55,.85,.42','.08,.36,.24'],oh:22,ol:1.15,oe:4.5,ye:.10}];
+{nom:'Le complice',mot:'Museau court, joues rondes, yeux bien ronds',W:3.3,H:3.5,ey:62.4,ex:6.9,pente:.06,oh:17,ol:1.25,oe:3},
+{nom:'Le costaud',mot:'Grosse mâchoire carrée de chien, regard posé',W:2.7,H:2.8,ey:61.8,ex:6.6,pente:.05,oh:12.5,ol:1.35,oe:6,t:1.2},
+{nom:'Le héros',mot:'Mèche et joues en pointes, yeux ovales',W:3.5,H:3.0,ey:62.0,ex:6.9,pente:.14,oh:22,ol:1.15,oe:4.5}];
 window.creerManga=no=>{
 const{T,lire,matiere}=Peinture,C=STYLES[no],M=TETES3D[no],R=creerRenard(),os=R.os,f1=v=>(+v).toFixed(3);
 const E={clin:R.E.clin,joie:R.E.joie,malin:{value:0},regard:{value:new T.Vector2()}},B=(a,k,n)=>new T.BufferAttribute(a,k,n),c100=s=>Float32Array.from(lire(s,Int16Array),v=>v/100);
@@ -23,22 +23,13 @@ piece(g,`const vec3 pale=vec3(.875,.92,.90),noir=vec3(.10,.065,.075),orange=vec3
   // Oeil manga, peint dans le plan du regard
   vec3 f=normalize(vec3(.46,.04,.88)),u=normalize(vec3(.88,0.,-.46)),v=cross(f,u);v*=sign(v.y);vec3 r=vec3(x,b.yz)-vec3(${f1(C.ex)},${f1(C.ey)},58.);vec2 p=vec2(dot(r,u),dot(r,v));
   if(al<0.&&dot(b,vec3(0,0,1))>48.&&dot(nb,vec3(s*f.x,f.yz))>.05&&abs(p.x)<7.&&abs(p.y)<8.5){
-   const float W=${f1(C.W)},H=${f1(C.H)};float q=p.x/W,sl=p.x*${f1(C.pente)},k=max(0.,1.-pow(abs(q),2.5));
-   float mal=malin,haut=sl+H*pow(k,.55)*mix(1.,.05,clin),bas=sl-H*.86*pow(k,.5)*mix(1.,.10,clin);
-   haut=min(haut,sl+H*mix(9.,.34,max(mal,${f1(C.ye)}))+p.x*.02);bas=mix(bas,max(bas,sl-H*.62),mal);
-   bool rit=joie>.5;
-   if(!rit){bool in_=abs(q)<1.&&p.y<haut&&p.y>bas;
-     if(in_){c=vec3(.99,.985,.97);vec2 g=p-vec2(-.10*W,.02*H+sl*.4)-vec2(regard.x*s,regard.y);float ry=H*.86,rx=min(W*.66,ry*.86);vec2 e=g/vec2(rx,ry);float d=length(e);
-       if(d<1.){c=mix(vec3(${C.iris[1]}),vec3(${C.iris[0]}),smoothstep(.35,-.75,e.y));if(d>.88)c=vec3(.20,.09,.05);if(length(e*vec2(1.,.92)-vec2(0.,.08))<.52)c=vec3(.06,.03,.05);if(length((e-vec2(0.,-.62))/vec2(.55,.20))<1.&&d<.88)c=min(vec3(1.),c*1.35+.10);}
-       vec2 hg=vec2(g.x*s,g.y);if(length((hg-vec2(-.34*rx,.42*ry))/vec2(.30*rx,.27*ry))<1.)c=vec3(1.);if(length(hg-vec2(.40*rx,-.42*ry))<.15*rx)c=vec3(1.);
-       if(p.y>haut-H*.17)c*=vec3(.70,.72,.80);}
-     // Cils : trait épais en haut, virgule au coin externe
-     float ep=.26+.58*smoothstep(-1.1,.9,q);if(q>-1.06&&q<1.16&&abs(q)<1.&&p.y>=haut-.02&&p.y<haut+ep)c=noir;if(q>.86&&q<1.30&&abs(p.y-(sl-.05+(q-.86)*W*.55))<.62*(1.30-q)/.44)c=noir;
-     if(abs(q)<.86&&p.y<=bas&&p.y>bas-.24-.12*q)c=mix(c,noir,.88);
-     if(abs(q)<.75&&abs(p.y-(haut+ep+.75))<.15&&mal<.5)c*=.62;}
-   else{float y=p.y-(1.5-pow(abs(q),2.)*2.7);if(abs(q)<1.12&&abs(y)<.62-.30*abs(q))c=noir;}
-   // Sourcil : une virgule
-   float bx=(p.x+.5)/(W*.66),by=H+2.1+mal*(s>0.?1.0:-.9)+joie*.7+sl*.6-bx*bx*.45;if(abs(bx)<.92&&abs(p.y-by)<.72*(1.-bx*.40)*sqrt(max(0.,1.-bx*bx*1.1)))c=vec3(.33,.13,.05);
+   // Oeil d'album : blanc, contour noir, petite pupille rectangulaire
+   const float W=${f1(C.W)},H=${f1(C.H)},T=.42;
+   if(joie<.5){float ouv=mix(1.,.07,clin);vec2 q=vec2(p.x,p.y-p.x*${f1(C.pente)});float haut=malin>.5?H*.22+q.x*.10:99.; // malin : paupière droite, à mi-hauteur
+     float d=length(q/vec2(W,H*ouv)),de=length(q/vec2(W+T,H*ouv+T));
+     if(de<1.&&q.y<haut+T)c=noir;
+     if(d<1.&&q.y<haut){c=vec3(.99,.99,.975);vec2 g=abs(q-vec2(-.16*W,malin>.5?-.20*H:0.)-vec2(regard.x*s,regard.y));if(g.x<.52&&g.y<1.05&&clin<.5)c=vec3(.05,.035,.045);}}
+   else{float q=p.x/W,y=p.y-(1.3-q*q*2.5);if(abs(q)<1.02&&abs(y)<.50-.18*abs(q))c=noir;}
   }
   // Bouche : trait net qui suit la mâchoire
   float t=clamp((${f1(ZN)}-b.z)/${f1(ZN-55.5)},0.,1.),jo=max(joie,malin*(s>0.?1.1:.15)),my=52.7-.55*sin(min(1.,t*1.6)*3.14)+t*t*(.9+jo*3.2)+.85*max(0.,1.-x/2.6)*step(t,.3);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Renard à tête manga</title>
-<meta name="claude:search" content="Étude de personnage 3D : trois têtes manga pour le renard façon gouache, avec large mâchoire de chien, museau court, grands yeux et mèche. On passe de l'une à l'autre, on la fait tourner au doigt et on change l'expression : neutre, malin, sourire.">
+<meta name="claude:search" content="Étude de personnage 3D : trois têtes manga pour le renard façon gouache, avec large mâchoire de chien, yeux blancs cernés de noir à petite pupille rectangulaire. On passe de l'une à l'autre, on la fait tourner au doigt et on change l'expression : neutre, malin, sourire.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
 <style>
@@ -28,7 +28,7 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:4px 10px 10px;background:#
 const r=new T.WebGLRenderer({canvas:vue,antialias:true}),s=new T.Scene(),cam=new T.PerspectiveCamera(24,1,5,3000);r.outputColorSpace=T.LinearSRGBColorSpace;r.setPixelRatio(Math.min(devicePixelRatio,3));r.setClearColor(0xf7f4ec);
 let R,n=0,hum=0,a=.45,h=.05,z=1,va=0,ent=0,ek=0;const c=new T.Vector3(),v=new T.Vector3();
 const choisir=i=>{n=i;if(R){s.remove(R.g);R.jeter()}R=creerManga(n);s.add(R.g);R.maj(.5);[...$('qui').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===n));$('mot').textContent=STYLES[n].mot;humeur(hum)};
-const humeur=k=>{hum=k;R.E.joie.value=+(k===2);R.M.malin.value=+(k===1);R.M.regard.value.set(k===1?.75:0,0);document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===k))};
+const humeur=k=>{hum=k;R.E.joie.value=+(k===2);R.M.malin.value=+(k===1);R.M.regard.value.set(k===1?.9:0,0);document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===k))};
 STYLES.forEach((q,i)=>{const b=document.createElement('button');b.textContent=q.nom;b.onclick=()=>choisir(i);$('qui').append(b)});document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>humeur(+b.dataset.h));
 $('corps').onclick=()=>{ent=1-ent;$('corps').setAttribute('aria-pressed',!!ent)};
 const taille=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',taille);taille();
