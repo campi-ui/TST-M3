@@ -41,23 +41,24 @@ piece(queue,G,'return mix(patte,vec3(.87,.60,.30),step(.55,n3(b*1.1)));',PELAGE,
 // Tête
 const ZN=H.zn,MY=H.my,G=brut(H),VISAGE=PELAGE+`const vec2 O=vec2(${f1(H.ex)},${f1(H.ey)}),D=vec2(${f1(H.W)},${f1(H.H)});const float ZN=${f1(ZN)},MY=${f1(MY)};`;
 const peindre=`float x=abs(b.x),s=sign(b.x),bo=(n3(b*.7)-.5)*1.1+(n3(b*2.1)-.5)*.5;vec3 c=poil(al,al<0.?0.:qu);
- float cl=length(vec2(x,(b.y-MY)*(b.y>MY?.95:.50)))-3.15;if(b.z>1.&&cl<bo*.5)c=creme*(al>=0.&&al<.2?.96:1.);                                   // goutte claire du museau au cou
- float jo=length(vec2((x-O.x-1.5)*.8,(b.y-O.y+D.y+1.0)*1.5));if(b.z>1.&&jo<1.55+bo*.4&&cl>.3)c=mix(c,vec3(.96,.50,.24),.42);                    // joues
- if(al<0.&&b.z>1.){vec3 f=normalize(vec3(.40,.02,.91)),u=normalize(vec3(.91,0.,-.40)),v=cross(f,u);v*=sign(v.y);vec3 r=vec3(x,b.yz)-vec3(O,${f1(H.ze+.5)});vec2 p=vec2(dot(r,u),dot(r,v));
-  float ou=mix(1.,.05,clin),de=length(p/vec2(D.x+.16,D.y*ou+.16)),d=length(p/vec2(D.x,D.y*ou));
+ float cl=length(vec2(x,(b.y-MY)*(b.y>MY?.95:.50)))-3.15;${H.of?'cl=b.y-28.0+(ZN-b.z)*.56+max(0.,x-2.2)*.22;':''}if(b.z>1.&&cl<bo*.5)c=creme*(al>=0.&&al<.2?.96:1.);                                   // goutte claire du museau au cou
+ float jo=length(${H.of?'vec2((b.z-4.6)*.62,(b.y-27.0)*1.35)':'vec2((x-O.x-1.5)*.8,(b.y-O.y+D.y+1.0)*1.5)'});if(b.z>1.&&jo<1.55+bo*.4&&cl>.3)c=mix(c,vec3(.96,.50,.24),.42);                    // joues
+ if(al<0.&&b.z>1.){vec3 f=normalize(vec3(${H.of?H.of.map(f1):'.40,.02,.91'})),u=normalize(vec3(f.z,0.,-f.x)),v=cross(f,u);v*=sign(v.y);vec3 r=vec3(x,b.yz)-vec3(${H.op?H.op.map(f1):`O,${f1(H.ze+.5)}`});vec2 p=vec2(dot(r,u),dot(r,v));
+  if(dot(vec3(nb.x*s,nb.yz),f)<.25)p.x=99.;float ou=mix(1.,.05,clin),de=length(p/vec2(D.x+.16,D.y*ou+.16)),d=length(p/vec2(D.x,D.y*ou));
   if(clin>.6){float q=p.x/D.x,y=p.y+D.y*.10+(1.-q*q)*.9;if(abs(q)<1.&&abs(y)<.27-.12*abs(q))c=noir;}
-  else{if(de<1.)c=noir;if(d<1.){c=vec3(.995,.99,.975);vec2 w=vec2(p.x*s,p.y)-regard-vec2(-.17*D.x,.05*D.y);                                    // grand rond noir, croissant blanc
+  else{if(de<1.)c=noir;if(d<1.){c=vec3(.995,.99,.975);vec2 w=${H.of?'vec2(p.x*s,p.y)-regard-vec2(-.21*D.x*s,.03*D.y)':'vec2(p.x*s,p.y)-regard-vec2(-.17*D.x,.05*D.y)'};                                    // grand rond noir, croissant blanc
     if(length(w/vec2(D.x*.84,D.y*.88))<1.)c=vec3(.055,.035,.045);if(length((w-vec2(-.26*D.x,.36*D.y))/vec2(D.x*.20,D.y*.18))<1.)c=vec3(1.);}}}
- if(al<0.&&b.z>ZN-3.5){float q=b.x/1.25,y=b.y-(MY-1.05+q*q*.38);if(abs(q)<1.&&abs(y)<.125-.05*abs(q))c=vec3(.36,.17,.10);}                       // petit sourire
+ if(al<0.&&b.z>ZN-3.5){float q=b.x/${H.of?'1.9':'1.25'},y=b.y-(MY-1.15+q*q*${H.of?'.75':'.38'});if(abs(q)<1.&&abs(y)<.125-.05*abs(q))c=vec3(.36,.17,.10);}                       // petit sourire
  return c;`;
 G.translate(0,0,0);const boite=new T.Group();boite.position.y=-21.4;tete.add(boite);piece(boite,G,peindre,VISAGE);
 const sensTete=(p,f)=>{f.set(p.x*1.1,p.y-MY-1,(p.z-ZN)*.9).normalize();const k=Math.max(0,Math.min(1,(32-p.y)/8));f.x+=Math.sign(p.x)*k*.35;f.y-=k*1.1;f.z-=.25};
 piece(boite,pousser(G,{pas:.17,l:1.15,la:.32,leve:.22,sens:sensTete}),peindre,VISAGE);
 {const P=G.attributes.position.array,surf=(x,y)=>{let z=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x)<.4&&Math.abs(P[i+1]-y)<.4)z=Math.max(z,P[i+2]);return z};
  // Tout petit nez, moustaches blanches
- const n=new T.SphereGeometry(1,28,20);n.scale(.72,.46,C.tete===6?.30:.5);piece(boite,n,'if(length((b.xy-vec2(-.2,.18))/vec2(.24,.1))<1.&&b.z>0.)return vec3(.78,.50,.42);return vec3(.36,.13,.12);').position.set(0,MY+.95,surf(0,MY+.95)+(C.tete===6?.02:.12));
+ const n=new T.SphereGeometry(1,28,20);n.scale(...(H.of?[.95,.68,.72]:[.72,.46,.5]));piece(boite,n,'if(length((b.xy-vec2(-.2,.18))/vec2(.24,.1))<1.&&b.z>0.)return vec3(.78,.50,.42);return vec3(.36,.13,.12);').position.set(0,MY+(H.of?1.25:.95),surf(0,MY+(H.of?1.2:.95))+(H.of?-.12:.12));
  for(const s of[-1,1]){
-  for(let k=0;k<3;k++){const y=MY+.5-k*.85,x=3.1+k*.1,z=surf(s*x,y)-.1,a=.14-k*.26,L=[[s*x,y,z],[s*(x+4.6),y+a*4.6+.7,z+.6],[s*(x+9.6-k*.7),y+a*9.6-.2,z-1.6]].map(p=>V(...p)),cu=new T.QuadraticBezierCurve3(...L),w=new T.TubeGeometry(cu,18,1,5),p=w.attributes.position;for(let i=0;i<=18;i++)for(let j=0;j<=5;j++){const m=i*6+j,c=cu.getPointAt(i/18),r=.13*(1-i/18*.75);p.setXYZ(m,c.x+(p.getX(m)-c.x)*r,c.y+(p.getY(m)-c.y)*r,c.z+(p.getZ(m)-c.z)*r)}piece(boite,w,'return vec3(1.,.985,.94);')}}}
+  if(H.of){const q=new T.SphereGeometry(1,18,10);q.scale(.95,.21,.16);const o=piece(boite,q,'return vec3(.55,.28,.11);'),y=36.9;o.position.set(s*4.3,y,surf(s*4.3,y)+.22);o.rotation.set(-.75,s*.45,-s*.32)}   // petits sourcils
+  for(let k=0;k<3;k++){const y=MY+.5-k*.85,x=3.1+k*.1,z=surf(s*x,y)-.1,a=.14-k*.26,L=(H.of?[[s*x,y-.6,z],[s*(x+4.4),y-.1+a*4.2,z-1.4],[s*(x+8.6-k*.8),y-.9+a*9.2,z-7.6]]:[[s*x,y,z],[s*(x+4.6),y+a*4.6+.7,z+.6],[s*(x+9.6-k*.7),y+a*9.6-.2,z-1.6]]).map(p=>V(...p)),cu=new T.QuadraticBezierCurve3(...L),w=new T.TubeGeometry(cu,18,1,5),p=w.attributes.position;for(let i=0;i<=18;i++)for(let j=0;j<=5;j++){const m=i*6+j,c=cu.getPointAt(i/18),r=.13*(1-i/18*.75);p.setXYZ(m,c.x+(p.getX(m)-c.x)*r,c.y+(p.getY(m)-c.y)*r,c.z+(p.getZ(m)-c.z)*r)}piece(boite,w,'return vec3(1.,.985,.94);')}}}
 // Oreilles : coupes rondes, rose dedans, pelage dehors
 const oreilles=[-1,1].map(s=>{const R=C.R,o=new T.Group();o.position.set(s*C.ox,C.oy,-1.2);boite.add(o);const pr=[[0,-.20],[.35,-.17],[.65,-.06],[.86,.08],[.96,.15],[1,.12],[.99,.03],[.9,-.12],[.65,-.27],[.35,-.36],[0,-.39]],L=[];const cu=new T.CatmullRomCurve3(pr.map(([r,z])=>V(r*R,z*R,0)));for(let i=0;i<=40;i++){const p=cu.getPoint(i/40);L.push(new T.Vector2(Math.max(0,p.x),p.y))}
  const G=new T.LatheGeometry(L,56),P=G.attributes.position,qu=[],po=[];for(let i=0;i<P.count;i++){let x=P.getX(i),z=P.getY(i),y=-P.getZ(i);const j=i%41,t=(y/R+1)/2,m=Math.min(1,t/.55);x*=.60+.40*m*m*(3-2*m);y*=C.al||1;y+=R*.80*(C.al||1);z+=(1-t)*(1-t)*-.6;if(C.pli&&s>0){const y0=R*.86,rb=R*.26,d=y-y0+x*.18;if(d>0){const a=Math.min(d/rb,2.35),q=d-a*rb;y=y0-x*.18+rb*Math.sin(a)+q*Math.cos(a);z+=rb*(1-Math.cos(a))+q*Math.sin(a)}}P.setXYZ(i,x,y,z);qu.push(j<18?255:0);po.push(j<19?0:255)}
