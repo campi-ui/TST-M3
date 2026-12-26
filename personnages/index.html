@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le renard en gouache</title>
+<meta name="claude:search" content="Étude de personnage en 3D : un renard façon album jeunesse peint à la gouache, sans contour noir, pelage en touffes, dessous bleu pâle, pattes brun foncé. On le fait tourner au doigt, on zoome, et on choisit entre repos, marche, course et sourire.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#f7f4ec;color:#33201a;font:17px/1.4 Andika,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none}
+#vue{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+nav{position:fixed;left:0;right:0;bottom:46px;display:flex;justify-content:center;gap:4px;padding:8px 10px 0}
+body::after{content:"";position:fixed;inset:auto 0 0;height:112px;background:#f7f4ec;pointer-events:none}nav,p{z-index:1}
+button{font:inherit;color:inherit;background:none;border:0;border-bottom:4px solid transparent;min-height:48px;padding:6px 13px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{border-color:#ee7f14;font-weight:700}button:focus-visible{outline:2px solid #33201a}
+p{position:fixed;left:14px;right:14px;bottom:10px;margin:0;font-size:13px;text-align:center;color:#6b5a50}a{color:inherit}
+</style>
+</head>
+<body>
+<canvas id="vue" aria-label="Renard en 3D : glisse pour le faire tourner, pince pour zoomer"></canvas>
+<nav><button data-a="Survey" aria-pressed="true">Repos</button><button data-a="Walk" aria-pressed="false">Marche</button><button data-a="Run" aria-pressed="false">Course</button><button id="joie" aria-pressed="false">Sourire</button></nav>
+<p>D’après le <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox" target="_blank" rel="noopener">modèle de PixelMannen (CC0), tomkranis, @AsoboStudio et @scurest (CC BY 4.0)</a>, modifié</p>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="renard-modele.js"></script>
+<script src="peinture.js"></script>
+<script src="renard.js"></script>
+<script>
+{const T=THREE,vue=document.getElementById('vue'),r=new T.WebGLRenderer({canvas:vue,antialias:true}),s=new T.Scene(),cam=new T.PerspectiveCamera(28,1,5,2000);r.outputColorSpace=T.LinearSRGBColorSpace;r.setPixelRatio(Math.min(devicePixelRatio,3));T.ColorManagement.enabled=false;r.setClearColor(0xf7f4ec);
+const R=creerRenard();s.add(R.g);
+const sol=new T.Mesh(new T.PlaneGeometry(260,120).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;'+Peinture.BRUIT+'void main(){vec2 p=v;float k=n3(vec3(p.x*.05,p.y*.9,1.)),g=n3(vec3(p.x*.25,p.y*1.6,5.));float d=max(abs(p.x)/(96.+k*26.),abs(p.y)/(17.+n3(vec3(p.x*.12,0.,3.))*5.));if(d>1.||(d>.72&&g>.60)||g>.88)discard;gl_FragColor=vec4(mix(vec3(.80,.80,.76),vec3(.72,.73,.70),step(.5,k)),1.);}'}));sol.rotation.y=Math.PI/2;sol.position.y=-.3;s.add(sol);
+let a=.92,h=.13,z=1,va=.0,libre=true;const pt=new Map();let ec=0;
+const taille=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',taille);taille();
+vue.addEventListener('pointerdown',e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);try{vue.setPointerCapture(e.pointerId)}catch{}ec=0});
+vue.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;if(pt.size===1){va=-(e.clientX-p[0])*.008;a+=va;h=Math.max(-.05,Math.min(1.2,h+(e.clientY-p[1])*.006))}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===2){const[q,w]=[...pt.values()],d=Math.hypot(q[0]-w[0],q[1]-w[1]);if(ec)z=Math.max(.22,Math.min(1.5,z*ec/d));ec=d}});
+for(const t of['pointerup','pointercancel'])vue.addEventListener(t,e=>{pt.delete(e.pointerId);ec=0});
+vue.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.22,Math.min(1.5,z*Math.exp(e.deltaY*.001)))},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());
+for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>{R.allure=b.dataset.a;for(const q of document.querySelectorAll('[data-a]'))q.setAttribute('aria-pressed',q===b)};
+const j=document.getElementById('joie');let joie=0;j.onclick=()=>{joie=1-joie;j.setAttribute('aria-pressed',!!joie);R.E.joie.value=joie};
+let av=0;const cible=new T.Vector3();const image=()=>{const po=cam.aspect<1,D=(po?350/cam.aspect:390)*z,k=Math.min(1,Math.max(0,(1-z)/.6));cible.set(0,38+k*16,-6+k*44);cam.position.set(cible.x+Math.sin(a)*Math.cos(h)*D,cible.y+Math.sin(h)*D,cible.z+Math.cos(a)*Math.cos(h)*D);cam.position.y=Math.max(3,cam.position.y);cam.lookAt(cible);r.render(s,cam)};
+const boucle=t=>{requestAnimationFrame(boucle);const dt=Math.min(.05,(t-av)/1000||0);av=t;if(!pt.size){a+=va;va*=.93}R.maj(dt);image()};requestAnimationFrame(boucle);
+window.etude={R,voir:(A,H,Z)=>{a=A;h=H;z=Z;va=0;image()}}}
+</script>
+</body>
+</html>
