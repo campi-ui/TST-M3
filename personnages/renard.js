@@ -33,7 +33,7 @@ const mat=matiere(`vec3 couleur(vec3 b,vec3 nb,float al,float qu){
   if(b.z>61.-jo*3.&&abs(b.y-my)<ep)c=noir;else if(b.z>60.&&b.y<my&&b.y>my-1.1*(1.-t))c*=.84;
   if(b.z>73.&&x<.24&&b.y>my&&b.y<55.5)c=noir;
   vec2 mo=vec2(b.z-68.,b.y-54.6);mo.x+=mo.y*.6;vec2 ce=fract(mo/vec2(1.9,1.15))-.5;if(al<0.&&abs(mo.x)<2.8&&abs(mo.y)<1.1&&x>1.2&&length(ce*vec2(1.9,1.15))<.20)c=noir*2.2; // base des moustaches
-  return c;}`,E,'uniform float clin,joie,larme;uniform vec2 coin;');
+  return c;}`,Object.assign(E,{ond:{value:0},tps:{value:0}}),'uniform float clin,joie,larme,ond,tps;uniform vec2 coin;','{float m=min(6.,length(position-base))*ond;transformed+=vec3(sin(tps*7.+base.z*.16+base.y*.2)*.35,sin(tps*11.+base.z*.22)*.55,-.55-.45*sin(tps*11.+base.z*.22+1.))*m;}');   // le pelage ondule de la tête vers la queue
 const m=new T.SkinnedMesh(g,mat),sk=new T.Skeleton(os,os.map((_,i)=>new T.Matrix4().fromArray(lire(D.ibm,Float32Array),i*16)));m.bind(sk,new T.Matrix4());m.frustumCulled=false;
 const corps=new T.Group();corps.add(os[0],m);
 // Pièces de la tête, posées dans le repère de repos puis accrochées à l'os de la tête
@@ -75,5 +75,5 @@ const o=piece(g,`float x=abs(b.x);vec2 q=vec2(x-1.12,b.y+.10);q=mat2(.82,.57,-.5
   if(b.y>.62+n3(b*2.5)*.35&&b.z>-.4&&x<1.5)return vec3(.46,.44,.47);return vec3(.155,.118,.128);`,-2);const n=former(0,54.9,76.2);o.position.set(0,n[1]+.1,n[2]+.4*H.truffe);o.scale.setScalar(H.truffe)}
 const mixer=new T.AnimationMixer(corps),act={},poids={Survey:1,Walk:0,Run:0};
 for(const a of D.anim){act[a.n]=mixer.clipAction(new T.AnimationClip(a.n,-1,a.tr.map(k=>new(k.c==='rotation'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack)(D.bones[k.b].n+(k.c==='rotation'?'.quaternion':'.position'),lire(k.t,Float32Array),lire(k.v,Float32Array)))));act[a.n].play().setEffectiveWeight(poids[a.n])}
-let cl=2;const R={g:corps,E,os,jeter(){corps.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})},allure:'Survey',maj(dt,fige){if(!fige)for(const k in poids){poids[k]+=((k===R.allure?1:0)-poids[k])*min(1,dt*6);act[k].setEffectiveWeight(poids[k])}act.Run.timeScale=.9;mixer.update(fige?0:dt);cl-=dt;if(cl<0)cl=2+random()*3;E.clin.value=cl<.13?1:0;const ou=E.joie.value<.5;for(const y of yeux)y.visible=ou}};
+let cl=2;const R={g:corps,E,os,jeter(){corps.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})},allure:'Survey',poids,maj(dt,fige){if(!fige)for(const k in poids){poids[k]+=((k===R.allure?1:0)-poids[k])*min(1,dt*6);act[k].setEffectiveWeight(poids[k])}act.Run.timeScale=.9;mixer.update(fige?0:dt);E.tps.value+=dt;E.ond.value=.04+poids.Walk*.10+poids.Run*.30;cl-=dt;if(cl<0)cl=2+random()*3;E.clin.value=cl<.13?1:0;const ou=E.joie.value<.5;for(const y of yeux)y.visible=ou}};
 return R};

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le bout de chemin</title>
+<meta name="claude:search" content="Essai de décor 3D à la gouache : un bout de chemin de forêt avec mousse, flaques, champignons et une petite porte rouge dans un tronc. Le renard, la souris, la chouette et le dogue y marchent et y courent. On tourne autour au doigt.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;overflow:hidden;background:#2b3320;color:#33201a;font:17px/1.35 Andika,"Trebuchet MS",sans-serif}
+#vue{position:absolute;top:0;left:0;width:100%;touch-action:none;cursor:grab;display:block}
+header{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 16px 0;pointer-events:none}h1{margin:0;font-size:20px;line-height:1.15;color:#2b1c14;background:#f4eedd;padding:5px 10px;border-radius:4px;width:fit-content}#attente:empty{display:none}#attente{margin:4px 0 0;background:#f4eedd;padding:3px 10px;border-radius:4px;width:fit-content;font-size:15px;color:#2b1c14}
+#barre{position:absolute;left:0;right:0;bottom:0;background:#f4eedd;padding:4px 6px calc(10px + env(safe-area-inset-bottom))}
+nav{display:flex;justify-content:center;gap:2px}button{font:inherit;color:inherit;background:none;border:0;min-height:46px;padding:6px 10px;border-bottom:4px solid transparent;cursor:pointer}
+button[aria-pressed=true]{border-color:#ee7f14;font-weight:700}#actes button:not([aria-pressed]):active{border-color:#ee7f14}#vues button{font-size:15px;min-height:44px;color:#5a463a}
+button:focus-visible{outline:2px solid #33201a;outline-offset:-3px}
+details{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:260px;font-size:13px;color:#2b1c14;text-align:right}summary{cursor:pointer;list-style:none;padding:5px 10px;margin:0 0 6px auto;width:fit-content;background:#f4eedd;border-radius:4px}details p{margin:0;background:#f4eedd;padding:10px;border-radius:4px;text-align:left}a{color:inherit}
+@media (max-height:520px){#barre{display:flex;justify-content:center;gap:18px;padding-top:0}#barre button{min-height:44px;padding:4px 8px;font-size:15px}}
+</style>
+</head>
+<body>
+<canvas id="vue" aria-label="Chemin de forêt en 3D : glisse pour tourner, pince pour zoomer"></canvas>
+<header><h1 id="nom">Le bout de chemin</h1><p id="attente">Je peins la forêt…</p></header>
+<details><summary>Crédits</summary><p>Renard d’après le <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox" target="_blank" rel="noopener">modèle de PixelMannen (CC0), tomkranis, @AsoboStudio et @scurest (CC BY 4.0)</a>, modifié.</p></details>
+<div id="barre"><nav id="qui" aria-label="Personnage"></nav><nav id="actes" aria-label="Action"></nav><nav id="vues" aria-label="Point de vue"></nav></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script src="peinture.js"></script><script src="chemin-decor.js"></script>
+<script>
+{const T=THREE,$=i=>document.getElementById(i),vue=$('vue');T.ColorManagement.enabled=false;
+const r=new T.WebGLRenderer({canvas:vue,antialias:true,powerPreference:'high-performance'}),s=new T.Scene(),cam=new T.PerspectiveCamera(38,1,1,3000),c=new T.Vector3();r.outputColorSpace=T.LinearSRGBColorSpace;
+// e échelle dans le monde ; H hauteur visée ; W largeur à cadrer ; p pied (demi-largeur, demi-longueur) ; o carte d'ombre
+const QUI={
+souris:{nom:'La souris',f:['souris-tete.js','souris-corps-choisi.js','souris.js','souris-choisie.js'],cree(){const R=creerSouris(0);R.vie(1);return{R,calme(){R.course(0)},marche(){R.marche(1)},court(){R.course(1)},v:()=>R.vitesse()}},e:.55,H:24,W:56,B:52,p:[6,5],o:70,a:.75},
+renard:{nom:'Le renard',f:['renard-modele.js','ebouriffe-modele.js','renard.js','houpette.js','gueule.js','renard-manga.js'],cree(){window.STYLES=[{tete:0,W:3.4,H:3.3,ey:62.0,ex:6.9,pente:.10,oh:22,ol:1.15,oe:6,houpette:'crete'}];const R=creerManga(0);R.vie=true;return{R,calme(){R.allure='Survey'},marche(){R.allure='Walk'},court(){R.allure='Run'},v:()=>R.poids.Walk*125+R.poids.Run*300}},e:1,y:1.5,H:44,W:186,B:122,p:[15,46],o:150,a:.8},
+chouette:{nom:'La chouette',f:['chouette.js'],cree(){const R=creerChouette({vie:1});return{R,calme(){},gonfle(){R.gonfle()},v:()=>0}},e:.85,y:15,H:36,W:84,B:104,p:[17,17],o:120,a:.5,actes:[['gonfle','S’ébouriffe']],souche:1},
+chien:{nom:'L’ombre',f:['dogue-modele.js','dogue.js'],cree(){const R=creerDogue();R.traits(0);return{R,calme(){R.court(0)},marche(){R.marche(1)},court(){R.court(1)},aboie(){R.aboie()},v:()=>R.vitesse()}},e:1.4,H:58,W:236,B:150,p:[17,42],o:190,a:.7,actes:[['calme','Calme'],['marche','Marche'],['court','Court'],['aboie','Aboie']]}};
+const BASE=[['calme','Calme'],['marche','Marche'],['court','Court']],VUES=[['Devant',.45,.06],['Profil',1.45,.05],['Derrière',2.75,.12]];
+let P=null,D=null,cle='',a=.75,h=.07,z=1,va=0,acte='calme',tour=0,av=0,pr=Math.min(devicePixelRatio||1,2),n=0,som=0,vit=0,haute=0;const faits={},charge=f=>new Promise((ok,ko)=>{if(faits[f])return ok();const q=document.createElement('script');q.src=f;q.onload=()=>{faits[f]=1;ok()};q.onerror=ko;document.head.append(q)});
+const taille=()=>{const H=innerHeight-$('barre').offsetHeight;vue.style.height=H+'px';r.setPixelRatio(pr);r.setSize(innerWidth,H,false);cam.aspect=innerWidth/H;cam.updateProjectionMatrix()};
+const bouton=(ou,t,f,p)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(p!=null)b.setAttribute('aria-pressed',p);$(ou).append(b);return b};
+const agir=k=>{if(!P.api[k])return;P.api[k]();if(['calme','marche','court'].includes(k)){acte=k;[...$('actes').children].forEach(b=>b.hasAttribute('aria-pressed')&&b.setAttribute('aria-pressed',b.dataset.k===k))}};
+const choisir=async k=>{const q=QUI[k];if(cle===k)return;cle=k;[...$('qui').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('attente').textContent=q.api?'':'J’appelle '+q.nom.toLowerCase().replace('l’ombre','le chien')+'…';
+ try{for(const f of q.f)await charge(f);if(cle!==k)return;if(!q.api){await new Promise(o=>setTimeout(o,20));q.api=q.cree();q.g=new T.Group();q.g.add(q.api.R.g);q.g.scale.setScalar(q.e);q.g.position.y=(q.y||0)}}catch(e){console.error(e);if(cle===k){$('attente').textContent='Je n’arrive pas à le charger. Touche encore son nom pour réessayer.';cle=''}return}
+ if(P)s.remove(P.g);P=q;s.add(q.g);D.souche.visible=!!q.souche;$('attente').textContent='';$('nom').textContent=q.nom;$('actes').textContent='';for(const[i,t]of q.actes||BASE){const b=bouton('actes',t,()=>agir(i),['calme','marche','court'].includes(i)?false:null);b.dataset.k=i}
+ a=q.a;h=.07;z=1;va=0;agir(q.souche?'calme':acte);taille()};
+for(const k in QUI)bouton('qui',{souris:'Souris',renard:'Renard',chouette:'Chouette',chien:'Chien'}[k],()=>choisir(k),false).dataset.k=k;for(const[t,A,H]of VUES)bouton('vues',t,()=>{a=A;h=H;va=0});
+const image=()=>{const q=P,po=cam.aspect<1,ta=Math.tan(cam.fov*Math.PI/360),Q=Math.max(q.B/2/ta,q.W*(.56+.44*Math.abs(Math.sin(a)))/2/ta/cam.aspect)*z*(1+vit*.12);c.set(0,(q.y&&q.souche?q.y:0)+q.H*q.e*(q===QUI.souris?1.05:1),0);let x=Math.sin(a)*Math.cos(h)*Q,Y=c.y+Math.sin(h)*Q,Z=Math.cos(a)*Math.cos(h)*Q;const d=D.ou(),L=D.L,bas=q.H*q.e*.22,h0=t=>D.haut(x*t+D.axe(d),((d+Z*t)%L+L)%L);Y=Math.max(Y,h0(1)+Math.max(5,bas));for(const t of[.25,.4,.55,.7,.85])Y=Math.max(Y,(h0(t)+2-bas*(1-t))/t);if(Y>haute)haute+=(Y-haute)*(haute?.12:1);else haute+=(Y-haute)*.12;if(window.fige)haute=Y;Y=haute;   // au-dessus des buttes, sans à-coups
+ cam.position.set(x,Y,Z);cam.lookAt(c);
+ D.U.cote.value=Q;D.U.cible.value.set(c.x,c.y*.62,c.z,q.W*(.18+.24*Math.abs(Math.sin(a))));D.pous.material.uniforms.ech.value=vue.height*1.4;D.ombres(r,q.o,q.H*q.e);r.render(s,cam)};
+const pas=dt=>{const v=P.api.v()*P.e;vit+=(Math.min(1,v/(260*P.e))-vit)*Math.min(1,dt*4);const cap=D.maj(dt,v);P.g.rotation.y=cap;D.U.perso.value.set(0,P.souche?999:-2,P.p[0]*P.e*1.15,P.p[1]*P.e*1.1);D.U.cap.value.set(Math.sin(cap),Math.cos(cap));P.api.R.maj(dt)};
+const pt=new Map();let ec=0;vue.addEventListener('pointerdown',e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);try{vue.setPointerCapture(e.pointerId)}catch{}ec=0});
+vue.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;if(pt.size===1){va=-(e.clientX-p[0])*.008;a+=va;h=Math.max(-.05,Math.min(1.1,h+(e.clientY-p[1])*.005))}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===2){const[q,w]=[...pt.values()],d=Math.hypot(q[0]-w[0],q[1]-w[1]);if(ec)z=Math.max(.45,Math.min(1.8,z*ec/d));ec=d}});
+for(const t of['pointerup','pointercancel'])vue.addEventListener(t,e=>{pt.delete(e.pointerId);ec=0});vue.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.45,Math.min(1.8,z*Math.exp(e.deltaY*.001)))},{passive:false});addEventListener('resize',taille);
+// Si le téléphone peine, l'image s'allège toute seule
+const boucle=t=>{requestAnimationFrame(boucle);if(!P||window.fige)return;const brut=(t-av)/1000||0,dt=Math.min(.05,brut);av=t;if(!pt.size){a+=va;va*=.92}pas(dt);image();if(brut<.5){som+=brut;if(++n===45){if(som/n>.027&&pr>1){pr=Math.max(1,pr*.82);taille()}n=som=0}}};
+taille();document.fonts?.ready.then(taille);setTimeout(()=>{D=creerChemin(s);D.place(190);window.chemin={D,QUI,choisir,agir,pas,image,etat:()=>P&&cle,regler:(A,H,Z=1)=>{a=A;h=H;z=Z;va=0},perso:()=>P,r,densite:v=>{pr=v;taille()}};choisir('souris');requestAnimationFrame(boucle)},30)}
+</script>
+</body>
+</html>

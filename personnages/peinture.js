@@ -25,4 +25,8 @@ const matiere=(couleur,uniforms={},decl='',bouge='')=>new T.ShaderMaterial({side
   float froid=step(c.r,c.b+.12)*step(.4,c.r);c*=mix(mix(ombre,vec3(.80,.86,.90),froid),vec3(1.),smoothstep(.30,.44,l));c*=mix(vec3(.90,.86,.86),vec3(1.),smoothstep(.50,.62,l));
   c*=1.+(fin-.5)*.13;c=mix(c,c*1.13+.03,step(.735,sec)*step(.55,l)); // grain et poils de pinceau
   gl_FragColor=vec4(c,1.);}`});
-return{T,U,lire,matiere,BRUIT}})();
+// Ressort : la pointe p0 d'un objet traîne derrière lui, dépasse, revient. maj rend son décalage dans le repère de l'objet
+const ressort=(o,p0,{k=120,a=9,max=6}={})=>{const x=new T.Vector3(),v=new T.Vector3(),W=new T.Vector3(),d=new T.Vector3();let pret=0;return(dt,vent)=>{W.copy(p0).applyMatrix4(o.matrixWorld);const e=o.matrixWorld.getMaxScaleOnAxis();if(!pret||x.distanceTo(W)>max*6*e){x.copy(W);v.set(0,0,0);pret=1}
+ for(let n=Math.max(1,Math.ceil(dt*120)),h=dt/n,i=0;i<n;i++){d.subVectors(W,x).multiplyScalar(k).addScaledVector(v,-a);if(vent)d.addScaledVector(vent,e);v.addScaledVector(d,h);x.addScaledVector(v,h)}
+ d.copy(x);o.worldToLocal(d).sub(p0);return d.clampLength(0,max)}};
+return{T,U,lire,matiere,BRUIT,ressort}})();
