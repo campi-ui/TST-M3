@@ -1,13 +1,13 @@
 // La souris : même gouache que le renard (peinture.js), pelage en milliers de petites mèches rondes, salopette.
-window.VARIANTES=[
+window.TETES_CHOIX=window.VARIANTES=[
 {nom:'La candide',mot:'Tête large aux joues, oreilles rondes, la plus proche de ton image',R:5.9,ox:6.6,oy:36.0,inc:.80},
 {nom:'La joufflue',mot:'Joues très larges, front bas, petites oreilles',R:4.7,ox:6.9,oy:35.4,inc:.80},
 {nom:'La curieuse',mot:'Petit museau qui avance, oreilles dressées',R:5.5,ox:5.4,oy:37.0,inc:.42,al:1.25},
 {nom:'Les grandes oreilles',mot:'Immenses oreilles, petite tête',R:8.6,ox:6.0,oy:35.2,inc:.78},
 {nom:'L’ébouriffée',mot:'Une houpette comme le renard, une oreille pliée',R:6.0,ox:6.6,oy:36.0,inc:.74,houp:1,pli:1},
 {nom:'Les yeux ronds',mot:'Grosse tête ronde, yeux immenses',R:5.5,ox:7.2,oy:37.0,inc:.78}];
-window.creerSouris=no=>{const{T,lire,matiere}=Peinture,C=VARIANTES[no],M=SOURIS,H=M.tetes[no],f1=v=>(+v).toFixed(3),V=(x,y,z)=>new T.Vector3(x,y,z);
-const E={clin:{value:0},temps:{value:0},regard:{value:new T.Vector2()}},g=new T.Group(),buste=new T.Group(),tete=new T.Group(),queue=new T.Group(),aJeter=[];g.add(buste);tete.position.y=18.1;queue.position.set(0,8.6,-3.6);buste.add(tete,queue);
+window.creerSouris=no=>{const{T,lire,matiere}=Peinture,C=VARIANTES[no],M=CORPS_SOURIS[C.corps||0],H=TETES_SOURIS[C.tete??no],f1=v=>(+v).toFixed(3),V=(x,y,z)=>new T.Vector3(x,y,z);
+const E={clin:{value:0},temps:{value:0},regard:{value:new T.Vector2()}},g=new T.Group(),buste=new T.Group(),tete=new T.Group(),queue=new T.Group(),aJeter=[];g.add(buste);tete.position.y=M.yt;queue.position.set(0,M.yq,M.zq);buste.add(tete,queue);
 let gr=77+no;const al=(a=0,b=1)=>{gr=gr*16807%2147483647;return a+(b-a)*gr/2147483647};
 const BA=(a,k,n)=>new T.BufferAttribute(a,k,n),brut=m=>{const g=new T.BufferGeometry();g.setAttribute('position',BA(Float32Array.from(lire(m.pos,Int16Array),v=>v/500),3));g.setAttribute('normal',BA(Float32Array.from(lire(m.nor,Int8Array),v=>v/127),3));g.setIndex(BA(lire(m.ix,Uint16Array),1));if(m.poil)g.userData.poil=lire(m.poil,Uint8Array);if(m.qu)g.setAttribute('qu',BA(lire(m.qu,Uint8Array),1,true));return g};
 const piece=(ou,g,coul,decl='',bouge='')=>{const n=g.attributes.position.count;g.attributes.base||g.setAttribute('base',g.attributes.position.clone());for(const a of['al','qu'])g.attributes[a]||g.setAttribute(a,BA(new Uint8Array(n),1,true));const m=matiere('vec3 couleur(vec3 b,vec3 nb,float al,float qu){'+coul+'}',E,'uniform float clin,temps;uniform vec2 regard;'+decl,bouge),o=new T.Mesh(g,m);aJeter.push(g,m);ou.add(o);return o};
@@ -23,18 +23,18 @@ const PELAGE=`const vec3 brun=vec3(.915,.665,.330),miel=vec3(.955,.745,.420),omb
  vec3 poil(float a,float t){a=a<0.?.5:a;vec3 c=mix(brun,miel,step(.76,a)*.55);c=mix(c,ombreP,step(a,.16)*.50);return mix(c,miel,smoothstep(.5,1.,t)*.25);}`;
 const bas=(p,f)=>f.set(p.x*.05,-1,.05);
 // Corps, bras, pieds
-{const G=brut(M.corps),c=`float bo=(n3(b*.8)-.5)*2.2;vec3 c=poil(al,al<0.?0.:qu);if(b.z>0.&&abs(b.x)<1.7+bo*.4&&b.y>12.)c=creme*(al>=0.&&al<.25?.95:1.);return c;`;piece(buste,G,c,PELAGE);piece(buste,pousser(G,{pas:.20,l:1.15,sens:bas}),c,PELAGE)}
-const bras=[1,-1].map(s=>{const o=new T.Group(),i=new T.Group(),G=brut(M.bras);o.scale.x=s;i.position.set(2.6,17.0,0);o.add(i);buste.add(o);G.translate(-2.6,-17.0,0);const c=`return al<0.?mix(poil(al,0.),patte,smoothstep(.1,.9,qu)):poil(al,qu);`;piece(i,G,c,PELAGE);piece(i,pousser(G,{pas:.12,l:.62,sens:(p,f)=>f.set(1,-.9,.3)}),c,PELAGE);return i});
+{const G=brut(M.corps),c=`float bo=(n3(b*.8)-.5)*2.2;vec3 c=poil(al,al<0.?0.:qu);if(b.z>0.&&abs(b.x)<1.7+bo*.4&&b.y>${f1(M.yw-.4)})c=creme*(al>=0.&&al<.25?.95:1.);return c;`;piece(buste,G,c,PELAGE);piece(buste,pousser(G,{pas:.20,l:1.15,sens:bas}),c,PELAGE)}
+const bras=[1,-1].map(s=>{const o=new T.Group(),i=new T.Group(),G=brut(M.bras);o.scale.x=s;i.position.set(...M.ep);o.add(i);buste.add(o);G.translate(...M.ep.map(v=>-v));const c=`return al<0.?mix(poil(al,0.),patte,smoothstep(.1,.9,qu)):poil(al,qu);`;piece(i,G,c,PELAGE);piece(i,pousser(G,{pas:.12,l:.62,sens:(p,f)=>f.set(1,-.9,.3)}),c,PELAGE);return i});
 for(const s of[1,-1]){const o=new T.Group();o.scale.x=s;g.add(o);piece(o,brut(M.pied),'return mix(patte,vec3(.87,.60,.30),step(.55,n3(b*1.2)))*(b.y<.3?.86:1.);',PELAGE)}
 // Salopette : toile bleue, coutures, poche, revers, pièce au genou, boutons
 piece(buste,brut(M.salo),`const vec3 toile=vec3(.20,.43,.53),clair=vec3(.31,.55,.63),fonce=vec3(.13,.31,.41),fil=vec3(.95,.80,.52);float br=n3(b*vec3(1.1,2.4,1.1)),bord=qu*2.;vec3 c=mix(toile,clair,step(.62,br)*.6);c=mix(c,fonce,step(br,.26)*.6);
- bool av=b.z>0.;float x=abs(b.x);if(b.y<6.16){c=mix(clair,vec3(.42,.65,.71),step(.5,br));if(b.y>6.0)c=fonce;}
- float a=atan(b.x,b.z)*6.;if(b.y>8.&&abs(bord-.34)<.06&&fract((b.y>11.4&&b.y<12.7&&x>2.9?a:(b.y+b.x)*1.2))<.62)c=fil;                  // couture du bord
- vec2 p=vec2(x-1.55,abs(b.y-13.7)-1.2);float d=max(p.x,p.y);if(av&&d<.12&&b.y<15.1){c=mix(c,clair,.45);if(d>-.02)c=fonce;if(abs(d+.27)<.055&&fract((b.x+b.y)*1.4)<.62)c=fil;} // poche
- if(av&&x<.07&&b.y<12.&&b.y>8.)c=fonce;
- vec2 k=b.xy-vec2(-2.9,8.0);k=mat2(.98,.17,-.17,.98)*k;float q=max(abs(k.x)-1.1,abs(k.y)-1.05);if(av&&q<0.){c=mix(vec3(.90,.55,.30),vec3(.95,.66,.38),step(.5,fract(k.x*1.1))*.6+step(.5,fract(k.y*1.1))*.4);if(q>-.33&&q<-.18&&fract((k.x+k.y)*1.7)<.55)c=fil;} // pièce au genou
+ bool av=b.z>0.;float x=abs(b.x);if(b.y<${f1(M.yc+1.46)}){c=mix(clair,vec3(.42,.65,.71),step(.5,br));if(b.y>${f1(M.yc+1.3)})c=fonce;}
+ float a=atan(b.x,b.z)*6.;if(b.y>${f1(M.yw-4)}&&abs(bord-.34)<.06&&fract((b.y>${f1(M.yw-1)}&&b.y<${f1(M.yw+.3)}&&x>${f1(M.bw-.1)}?a:(b.y+b.x)*1.2))<.62)c=fil;                  // couture du bord
+ vec2 p=vec2(x-${f1(1.55*M.pk)},abs(b.y-${f1(M.yw+1.3*M.pk)})-${f1(1.2*M.pk)});float d=max(p.x,p.y);if(av&&d<.12&&b.y<${f1(M.yw+2.7*M.pk)}){c=mix(c,clair,.45);if(d>-.02)c=fonce;if(abs(d+.27)<.055&&fract((b.x+b.y)*1.4)<.62)c=fil;} // poche
+ if(av&&x<.07&&b.y<${f1(M.yw-.4)}&&b.y>${f1(Math.max(M.yw-4.4,M.yc+2))})c=fonce;
+ vec2 k=b.xy-vec2(${f1(-M.lx+.1)},${f1((M.yc+M.yw)/2-.5)});k=mat2(.98,.17,-.17,.98)*k;float q=max(abs(k.x)-1.1,abs(k.y)-1.05);if(av&&q<0.){c=mix(vec3(.90,.55,.30),vec3(.95,.66,.38),step(.5,fract(k.x*1.1))*.6+step(.5,fract(k.y*1.1))*.4);if(q>-.33&&q<-.18&&fract((k.x+k.y)*1.7)<.55)c=fil;} // pièce au genou
  return c;`);
-{const G=M.salo,P=lire(G.pos,Int16Array);for(const s of[1,-1]){let z=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]/500-s*2.2)<.4&&Math.abs(P[i+1]/500-15.9)<.4)z=Math.max(z,P[i+2]/500);const b=new T.SphereGeometry(.62,20,14);b.scale(1,1,.42);const o=piece(buste,b,'float r=length(b.xy);if(length(vec2(abs(b.x)-.17,b.y))<.085)return vec3(.42,.24,.10);return r>.47?vec3(.80,.55,.20):vec3(.96,.75,.33);');o.position.set(s*2.2,15.9,z+.08);o.rotation.x=-.25}}
+{const G=M.salo,P=lire(G.pos,Int16Array);for(const s of[1,-1]){let z=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]/500-s*(M.sx+.05))<.4&&Math.abs(P[i+1]/500-M.yb+.7)<.4)z=Math.max(z,P[i+2]/500);const b=new T.SphereGeometry(.62,20,14);b.scale(1,1,.42);const o=piece(buste,b,'float r=length(b.xy);if(length(vec2(abs(b.x)-.17,b.y))<.085)return vec3(.42,.24,.10);return r>.47?vec3(.80,.55,.20):vec3(.96,.75,.33);');o.position.set(s*(M.sx+.05),M.yb-.7,z+.08);o.rotation.x=-.25}}
 // Queue
 {const L=[[0,0,0],[-1.2,-2.2,-2.6],[-3.6,-4.6,-5.0],[-7.2,-5.0,-6.6],[-9.8,-1.8,-7.0],[-11.2,2.0,-6.8],[-14.2,3.4,-6.4]].map(p=>V(...p)),cu=new T.CatmullRomCurve3(L),A=70,Q=10,G=new T.TubeGeometry(cu,A,1,Q),P=G.attributes.position,qu=[];for(let i=0;i<=A;i++)for(let j=0;j<=Q;j++){const k=i*(Q+1)+j,t=i/A,c=cu.getPointAt(t),r=.42*(1-t)+.16;P.setXYZ(k,c.x+(P.getX(k)-c.x)*r,c.y+(P.getY(k)-c.y)*r,c.z+(P.getZ(k)-c.z)*r);qu.push(t*255)}G.setAttribute('qu',BA(Uint8Array.from(qu),1,true));
 piece(queue,G,'return mix(patte,vec3(.87,.60,.30),step(.55,n3(b*1.1)));',PELAGE,'{float w=base.z*-.08;transformed.x+=sin(temps*1.7-w*2.4)*w*w*1.7;transformed.y+=sin(temps*1.1-w*2.)*w*w*.7;}')}
@@ -67,5 +67,5 @@ const oreilles=[-1,1].map(s=>{const R=C.R,o=new T.Group();o.position.set(s*C.ox,
  const J=new T.SphereGeometry(R*.30,14,10);J.translate(0,.9,.2);J.userData.poil=new Uint8Array(J.attributes.position.count).fill(255);piece(o,pousser(J,{pas:.55,l:2.1,la:.22,sens:(p,f)=>f.set(p.x*.5,1.2,.25)}),'return mix(miel,brun,step(al,.5)*.8);',PELAGE); // duvet au creux
  o.rotation.set(-.08,s*.30,-s*C.inc);return o});
 if(C.houp){const J=new T.SphereGeometry(2.6,18,12);J.scale(1.,.6,1.1);J.translate(0,39.1,1.8);J.userData.poil=new Uint8Array(J.attributes.position.count).fill(255);piece(boite,pousser(J,{pas:1.1,l:4.6,la:.25,leve:.35,qui:p=>p.y>39.0?1:0,sens:(p,f)=>f.set(p.x*.95+.45,1.5,p.z*.3-.5)}),'vec3 c=poil(al,qu);return mix(c,ombreP,smoothstep(.75,.2,qu)*.45);',PELAGE)}
-let t=al(0,9),pro=2,cl=0;return{g,tete,E,oreilles,jeter:()=>aJeter.forEach(o=>o.dispose()),maj:(dt,vif=true)=>{t+=dt;E.temps.value=t;const r=Math.sin(t*2.1);buste.scale.set(1+r*.006,1+r*.010,1+r*.008);tete.rotation.set(Math.sin(t*.8)*.03,Math.sin(t*.47)*.10,.05+Math.sin(t*.61)*.06);bras.forEach((b,i)=>b.rotation.set(Math.sin(t*2.1+i)*.03,0,Math.sin(t*1.05+i*2)*.035));oreilles.forEach((o,i)=>o.rotation.x=-.08+Math.pow(Math.max(0,Math.sin(t*1.3+i*2.2)),24)*.22);
+let t=al(0,9),pro=2,cl=0;return{g,tete,E,haut:M.yt+24.8,oreilles,jeter:()=>aJeter.forEach(o=>o.dispose()),maj:(dt,vif=true)=>{t+=dt;E.temps.value=t;const r=Math.sin(t*2.1);buste.scale.set(1+r*.006,1+r*.010,1+r*.008);tete.rotation.set(Math.sin(t*.8)*.03,Math.sin(t*.47)*.10,.05+Math.sin(t*.61)*.06);bras.forEach((b,i)=>b.rotation.set(Math.sin(t*2.1+i)*.03,0,Math.sin(t*1.05+i*2)*.035));oreilles.forEach((o,i)=>o.rotation.x=-.08+Math.pow(Math.max(0,Math.sin(t*1.3+i*2.2)),24)*.22);
  pro-=dt;if(pro<0){cl+=dt;E.clin.value=cl<.13?1:0;if(cl>.13){cl=0;pro=2+al()*3}}}}};

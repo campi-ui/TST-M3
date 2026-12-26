@@ -27,7 +27,7 @@ nav{position:absolute;bottom:0;left:0;right:0;padding:6px 0 14px;background:#cdd
 <div id="grand" hidden><canvas id="vue" aria-label="Souris en 3D : glisse pour tourner, pince pour zoomer"></canvas><header><div><b id="nom"></b><span id="mot"></span></div><button id="retour">Toutes</button></header>
 <nav><button id="avant" aria-label="Souris précédente">←</button><button id="face">Face</button><button id="profil">Profil</button><button id="malin" aria-pressed="true">Tête</button><button id="joie" aria-pressed="false">Corps</button><button id="apres" aria-label="Souris suivante">→</button></nav></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-<script src="peinture.js"></script><script src="souris-modele.js"></script><script src="souris.js"></script>
+<script src="peinture.js"></script><script src="souris-modele.js"></script><script src="souris-corps.js"></script><script src="souris.js"></script>
 <script>
 {const T=THREE,$=i=>document.getElementById(i),vue=$('vue');T.ColorManagement.enabled=false;
 const r=new T.WebGLRenderer({canvas:vue,antialias:true,preserveDrawingBuffer:true}),s=new T.Scene(),cam=new T.PerspectiveCamera(24,1,5,2000);r.outputColorSpace=T.LinearSRGBColorSpace;

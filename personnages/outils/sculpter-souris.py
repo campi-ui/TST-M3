@@ -23,33 +23,43 @@ def sculpte(f,lo,hi,h,poil=None,qu=None):
     if qu is not None:o['qu']=b64(np.clip(qu(v),0,1)*255,'u1')
     print(len(v),len(F));assert len(v)<65536;return o
 sy=lambda p,k=.05:np.concatenate([np.sqrt(p[...,:1]**2+k),p[...,1:]],-1)
-# Petit corps, cou fin
-def torse(p):return u(2.5,ell(p,(0,12.0,0),(4.7,4.3,4.2)),ell(p,(0,15.2,0),(3.9,3.3,3.0)),cap(p,(0,17,0),(0,24,0),1.9,1.7))
-def jambe(p):return cap(sy(p),(2.3,9.9,.0),(3.0,4.7,.1),2.3,2.0)
-def zone(p): # < 0 là où il y a du tissu
-    x=np.abs(p[...,0]);y=p[...,1];z=p[...,2]
-    bas=y-12.4-.2*np.cos(p[...,0]*.6);bav=np.maximum.reduce([x-3.0+(y-13)*.16,y-16.6,.3-z]);bre=np.maximum(np.abs(x-2.15-.08*(18-y))-.62,11.5-y)
-    return u(.6,bas,bav,bre)
-def tissu(p):
-    t=torse(p);co=np.maximum.reduce([t-.62,zone(p),6.6-p[...,1]]);j=np.maximum(jambe(p)-.3,4.7-p[...,1]);d=u(.8,co,j)
-    q=sy(p);r=np.hypot(q[...,0]-3.0,q[...,2]-.1);rev=np.maximum(np.abs(r-2.15)-.30,np.abs(p[...,1]-5.25)-.72)-.18
-    creux=np.maximum(cap(q,(3.0,3,.1),(3.0,6.2,.1),1.85,1.7),p[...,1]-6.4)
-    po=np.maximum.reduce([np.abs(p[...,0])-1.55,np.abs(p[...,1]-13.7)-1.2,t-.88,-p[...,2]])
-    return np.maximum(u(.22,d,rev,po),-creux)
-corps=sculpte(torse,(-6,5,-6),(6,25.5,6),.34,poil=lambda v:S(.15,.7,zone(v))*S(24.5,21.5,v[:,1]))
-salo=sculpte(tissu,(-7,3.5,-6),(7,20.5,6),.22,qu=lambda v:np.where(v[:,1]<8,1,-zone(v)/2.0))
-# Bras droit en bâtonnet, petite main ouverte
-EP=(2.6,17.0,0);CO=(6.3,13.9,.3);PO=(8.9,11.4,1.7)
-def bras(p):return u(1.0,cap(p,EP,CO,1.35,1.12),cap(p,CO,PO,1.12,.78))
-def main(p):
-    m=ell(p,(9.5,10.9,2.1),(1.05,.95,.8));D=[((9.9,10.7,2.2),(11.7,10.5,2.9)),((9.8,10.5,2.1),(11.0,9.2,2.6)),((9.3,11.3,2.4),(9.9,12.6,3.2))]
-    return u(.4,m,*[cap(p,a,b,.48,.36) for a,b in D])
-br=sculpte(lambda p:u(.6,bras(p),main(p)),(0,7.5,-3),(13.5,20,5),.2,poil=lambda v:S(9.4,7.6,v[:,0])*.9,qu=lambda v:S(8.2,9.6,v[:,0]))
-def pied(p):
-    q=p-np.array([3.0,0,0]);a=.22;x=q[...,0]*np.cos(a)-q[...,2]*np.sin(a);z=q[...,0]*np.sin(a)+q[...,2]*np.cos(a);q=np.stack([x,p[...,1],z],-1)
-    d=u(.9,cap(q,(0,.75,0),(0,7,0),.78,.85),ell(q,(0,.72,1.7),(1.15,.72,2.5)))
-    return np.maximum(u(.35,d,*[cap(q,(k*.65,.6,3.4),(k*.95,.5,4.7-abs(k)*.4),.48,.42) for k in(-1,0,1)]),.08-p[...,1])
-pi=sculpte(pied,(.2,-.3,-2.5),(6.5,8.3,6.5),.2)
+# Corps. b1 ventre, b2 buste : (y, rx, ry, rz) ; jambes lx, lr (haut, bas) ; yc bas du revers, yw taille, yb haut de bavette, yt cou ; amp ampleur de la toile
+A0=dict(b1=(12.0,4.7,4.3,4.2),b2=(15.2,3.9,3.3,3.0),lx=(2.3,3.0),lr=(2.3,2.0),yc=4.7,yw=12.4,yb=16.6,yt=18.1,bw=3.0,sx=2.15,amp=.62,ep=(2.6,17.0,0),co=(6.3,13.9,.3),po=(8.9,11.4,1.7),ab=1.12,pk=1.0)
+CORPS=[A0,
+   dict(A0,b1=(10.4,6.4,5.3,5.7),b2=(14.4,4.5,3.3,3.7),lx=(3.1,3.5),lr=(2.7,2.35),yc=3.0,yw=11.4,yb=15.7,yt=17.0,bw=3.4,sx=2.45,ep=(3.3,16.0,0),co=(7.2,13.9,.7),po=(9.4,12.3,2.4),ab=1.3),        # rondouillette
+   dict(A0,b1=(14.4,3.2,3.5,2.9),b2=(17.2,2.8,2.7,2.3),lx=(1.6,2.35),lr=(1.7,1.55),yc=7.6,yw=14.6,yb=18.3,yt=19.9,bw=2.3,sx=1.6,amp=.5,ep=(1.9,18.7,0),co=(5.0,15.3,.2),po=(7.0,12.0,1.4),ab=.85,pk=.80), # brindille
+   dict(A0,b1=(9.6,6.0,5.0,5.3),b2=(14.8,3.1,3.8,2.6),lx=(2.7,3.3),lr=(3.1,2.65),yc=1.7,yw=11.4,yb=16.0,yt=17.9,bw=2.7,sx=1.85,ep=(2.1,16.9,0),co=(6.0,13.6,.5),po=(8.7,11.2,2.0),ab=1.0),                # poire
+   dict(A0,b1=(8.7,4.4,3.9,4.1),b2=(11.5,3.8,2.9,3.1),lx=(2.2,2.8),lr=(2.15,1.9),yc=2.6,yw=9.2,yb=12.8,yt=14.2,bw=2.8,sx=2.05,ep=(2.6,13.1,0),co=(5.4,11.1,.4),po=(7.2,9.6,1.7),ab=1.08,pk=.85),          # bout de chou
+   dict(A0,b1=(11.6,4.8,4.6,4.3),lx=(2.7,3.75),lr=(2.7,3.1),yc=1.0,yw=12.6,yb=17.0,bw=3.4,sx=2.3,amp=1.05,pk=1.12)]                                                                                         # trop grande salopette
+CC=[]
+for c in CORPS:
+    EP,CO,PO=c['ep'],c['co'],c['po'];lx,lr,yc,yw,yb=c['lx'],c['lr'],c['yc'],c['yw'],c['yb'];amp=c['amp'];pk=c['pk'];l1=lx[1];R=lr[1]
+    def torse(p):return u(2.5,ell(p,(0,c['b1'][0],0),c['b1'][1:]),ell(p,(0,c['b2'][0],0),c['b2'][1:]),cap(p,(0,c['b2'][0]+1.8,0),(0,c['yt']+5,0),1.9,1.7))
+    def jambe(p):return cap(sy(p),(lx[0],yw-2.5,.0),(l1,yc,.1),*lr)
+    def zone(p): # < 0 là où il y a du tissu
+        x=np.abs(p[...,0]);y=p[...,1];z=p[...,2]
+        bas=y-yw-.2*np.cos(p[...,0]*.6);bav=np.maximum.reduce([x-c['bw']+(y-yw-.6)*.16,y-yb,.3-z]);bre=np.maximum(np.abs(x-c['sx']-.08*(yb+1.4-y))-.62*min(1,pk+.1),yw-.9-y)
+        return u(.6,bas,bav,bre)
+    def tissu(p):
+        t=torse(p);co=np.maximum.reduce([t-amp,zone(p),yc+1.9-p[...,1]]);j=np.maximum(jambe(p)-.3,yc-p[...,1]);d=u(.8,co,j)
+        q=sy(p);r=np.hypot(q[...,0]-l1,q[...,2]-.1);rev=np.maximum(np.abs(r-R-.15)-.30,np.abs(p[...,1]-yc-.55)-.72)-.18
+        creux=np.maximum(cap(q,(l1,yc-1.7,.1),(l1,yc+1.5,.1),R-.15,R-.3),p[...,1]-yc-1.7)
+        po=np.maximum.reduce([np.abs(p[...,0])-1.55*pk,np.abs(p[...,1]-yw-1.3*pk)-1.2*pk,t-amp-.26,-p[...,2]])
+        return np.maximum(u(.22,d,rev,po),-creux)
+    o=dict(corps=sculpte(torse,(-7.5,3,-7),(7.5,25.5,7),.36,poil=lambda v:S(.15,.7,zone(v))*S(c['yt']+6,c['yt']+3,v[:,1])))
+    o['salo']=sculpte(tissu,(-8.6,.0,-7.6),(8.6,c['yt']+3.5,7.6),.24,qu=lambda v:np.where(v[:,1]<yw-4.2,1,-zone(v)/2.0))
+    ab=c['ab']
+    def bras(p):return u(1.0,cap(p,EP,CO,ab*1.2,ab),cap(p,CO,PO,ab,.78))
+    def main(p):
+        p=p-np.array(PO)+np.array([8.9,11.4,1.7]);m=ell(p,(9.5,10.9,2.1),(1.05,.95,.8));D=[((9.9,10.7,2.2),(11.7,10.5,2.9)),((9.8,10.5,2.1),(11.0,9.2,2.6)),((9.3,11.3,2.4),(9.9,12.6,3.2))]
+        return u(.4,m,*[cap(p,a,b,.48,.36) for a,b in D])
+    X=PO[0];o['bras']=sculpte(lambda p:u(.6,bras(p),main(p)),(-.5,PO[1]-4,-3),(X+4.6,EP[1]+3,PO[2]+3.4),.22,poil=lambda v:S(X+.5,X-1.3,v[:,0])*.9,qu=lambda v:S(X-.7,X+.7,v[:,0]))
+    def pied(p):
+        q=p-np.array([l1,0,0]);a=.22;x=q[...,0]*np.cos(a)-q[...,2]*np.sin(a);z=q[...,0]*np.sin(a)+q[...,2]*np.cos(a);q=np.stack([x,p[...,1],z],-1)
+        d=u(.9,cap(q,(0,.75,0),(0,yc+2.2,0),.78,.85),ell(q,(0,.72,1.7),(1.15,.72,2.5)))
+        return np.maximum(u(.35,d,*[cap(q,(k*.65,.6,3.4),(k*.95,.5,4.7-abs(k)*.4),.48,.42) for k in(-1,0,1)]),.08-p[...,1])
+    o['pied']=sculpte(pied,(l1-2.6,-.3,-2.5),(l1+3.8,yc+3.6,6.5),.2)
+    o.update(yc=yc,yw=yw,yb=yb,yt=c['yt'],bw=c['bw'],sx=c['sx'],pk=pk,lx=l1,ep=EP,yq=c['b1'][0]-3.4,zq=-c['b1'][3]+.6);CC.append(o)
 # Têtes : larges aux joues, elles s'affinent vers le cou. cr crâne, jx/jy/jr joues, me menton, mz avancée du museau, ex/ey/W/H yeux
 B=dict(cr=(9.7,8.5,7.9),jx=6.3,jy=27.4,jr=(4.6,3.5,4.9),me=1.0,mz=1.6,my=26.4,ex=4.75,ey=30.6,W=2.55,H=3.25)
 T=[B,
@@ -69,4 +79,9 @@ for t in T:
     def poil(v,t=t,zn=zn):
         q=np.abs(v[:,0]);e=np.hypot((q-t['ex'])/(t['W']+.55),(v[:,1]-t['ey'])/(t['H']+.55));oe=np.where(v[:,2]>2,S(1.0,1.2,e),1);mu=S(1.6,4.6,np.linalg.norm(v-np.array([0,t['my']-.2,zn]),axis=1));return oe*mu*S(20.8,22.6,v[:,1])
     o=sculpte(f,(-15.5,19.4,-9.5),(15.5,41.5,zn+3),.36,poil=poil);o.update(zn=zn,my=t['my'],ex=t['ex'],ey=t['ey'],W=t['W'],H=t['H'],ze=round(float(ze),2));TT.append(o)
-s='// La souris, sculptée pour ce projet (outils/sculpter-souris.py)\nwindow.SOURIS='+json.dumps(dict(corps=corps,salo=salo,bras=br,pied=pi,tetes=TT),separators=(',',':'))+';\n';open('/home/user/TST-M3/personnages/souris-modele.js','w').write(s);print(len(s)//1024,'Ko')
+def ecrit(nom,js):
+    s='// La souris, sculptée pour ce projet (outils/sculpter-souris.py)\n'+js+';\n';open('/home/user/TST-M3/personnages/'+nom,'w').write(s);print(nom,len(s)//1024,'Ko')
+J=lambda o:json.dumps(o,separators=(',',':'))
+ecrit('souris-modele.js','window.TETES_SOURIS='+J(TT))                    # les six têtes
+ecrit('souris-tete.js','window.TETES_SOURIS={5:'+J(TT[5])+'}')            # la tête retenue : Les yeux ronds
+ecrit('souris-corps.js','window.CORPS_SOURIS='+J(CC))
